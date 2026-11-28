@@ -85,6 +85,7 @@ import { inApp } from "./native";
 import { GAME } from "./mirror";
 import { siteHome } from "./site";
 import { hideLoading } from "./loading";
+import { reportReady } from "./ready";
 
 const app = document.getElementById("app")!;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -2101,7 +2102,11 @@ let firstDrawn = false;
 function drawn(): void {
   if (firstDrawn) return;
   firstDrawn = true;
-  requestAnimationFrame(hideLoading);
+  requestAnimationFrame(() => {
+    hideLoading();
+    // The first picture is showing: tell the play page how long the start took (a number only; see ready.ts).
+    reportReady(GAME);
+  });
 }
 
 // Players from before hats came get the party hat too.
