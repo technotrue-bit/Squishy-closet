@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --port 5183 --strictPort",
     "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
     "ios:sync": "npm run build && cap sync ios",
     "ios:open": "cap open ios"
   },
