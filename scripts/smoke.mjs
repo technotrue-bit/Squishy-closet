@@ -20,7 +20,7 @@ await new Promise((ok, fail) => {
   setTimeout(() => fail(new Error("preview did not start")), 20000);
 });
 
-const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off,wet:off,pools:off,spatial:off,prewarm:off,photo:off,music:off,plainPokes:off,caustics:off,batching:off,oneFingerHug:off";
+const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off,wet:off,pools:off,spatial:off,prewarm:off,photo:off,music:off,plainPokes:off,caustics:off,batching:off,oneFingerHug:off,sss:off";
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = false;
 for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"], ["spring", ""]]) {

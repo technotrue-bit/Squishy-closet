@@ -274,7 +274,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Clear coat | HAVE | squishy.ts:312-322; bath.ts:84; hatModels.ts:23 | Drop on far squishies. |
 | Sheen | HAVE | squishy.ts:314-316; hatModels.ts:24 | Keep. |
 | Anisotropy | N/A | no hair or brushed metal in the style | none |
-| Subsurface scattering (SSS) | MISSING | none | Wrap diffuse + back light via onBeforeCompile. |
+| Subsurface scattering (SSS) | HAVE | fake SSS: edges facing away from the eye glow with the body's blush colour, as light soaked into a gummy toy (squishy.ts addSoftGlow, one emissive term, chained after glitter); all five finishes compile (browser check); visual check: 0.2-0.4% of pixels change, side-by-side reviewed; flag sss | Tune strength per softness. |
 | Translucency / transmission | PARTIAL | bubbles/water by opacity (bath.ts:263,319) | Fresnel alpha, no extra pass. |
 | Thin-film interference | HAVE | iridescence on bubbles (bath.ts:263; placeScenes.ts:231) | Keep. |
 | Fresnel | HAVE | built in + clearcoat | Keep. |
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 118 |
+| HAVE (of which 0 behind a switch that is off) | 119 |
 | PARTIAL | 59 |
-| MISSING | 30 |
+| MISSING | 29 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -442,7 +442,7 @@ Bugs found while auditing: 1.
 | Performance | 7 | 14 | 3 | 7 |
 | Light | 2 | 5 | 4 | 14 |
 | Shadows and darkness | 0 | 2 | 4 | 5 |
-| Materials and surfaces | 10 | 3 | 5 | 7 |
+| Materials and surfaces | 11 | 3 | 4 | 7 |
 | Reflections | 1 | 1 | 1 | 3 |
 | Sky, air and water | 1 | 2 | 4 | 6 |
 | Camera | 3 | 4 | 1 | 7 |

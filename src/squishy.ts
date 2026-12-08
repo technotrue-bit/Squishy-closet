@@ -343,6 +343,7 @@ export class Squishy {
     this.dry = { roughness: m.roughness, clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness };
     this.wetK = 0;
     if (f === "glitter" || f === "gold") addGlitter(m, this.time, new THREE.Color(def.sparkle ?? "#ffffff"));
+    if (flag("sss")) addSoftGlow(m, new THREE.Color(def.blush ?? def.color));
     this.material = m;
     this.mesh.material = m;
 
@@ -1527,6 +1528,33 @@ function weldNormals(n: Float32Array, pos: Float32Array): void {
     n[k + 2] /= l;
   }
   void pos;
+}
+
+/**
+ * A cheap subsurface look: light seems to soak into the squishy and glow back out at its edges, tinted toward its
+ * blush colour, like a real soft gummy toy. One extra term in the emissive part of the shader, no extra pass.
+ * Chains after any shader change already on the material (glitter).
+ */
+function addSoftGlow(m: THREE.MeshPhysicalMaterial, tint: THREE.Color): void {
+  const before = m.onBeforeCompile.bind(m);
+  const key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    before(shader, renderer);
+    shader.uniforms.uSoft = { value: tint };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uSoft;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        {
+          // Edges facing away from the eye let more of the inside light through.
+          float edge = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+          float soak = edge * edge * (3.0 - 2.0 * edge);
+          totalEmissiveRadiance += mix(diffuseColor.rgb, uSoft, 0.45) * soak * 0.22;
+        }`,
+      );
+  };
+  m.customProgramCacheKey = () => `${key()}+soft`;
 }
 
 /** Twinkling glitter flecks for glitter finishes. */

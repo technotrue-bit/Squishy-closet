@@ -49,6 +49,8 @@ export const FLAG_DEFAULTS = {
   batching: true,
   /** A long, still one-finger press melts into a hug, so hugging needs only one finger. */
   oneFingerHug: true,
+  /** A soft gummy glow at a squishy's edges, as if light soaked into it (fake subsurface scattering). */
+  sss: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;
