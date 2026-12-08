@@ -126,3 +126,17 @@ describe("sound budget", () => {
     expect(vary(100, 0.5)).toBe(100);
   });
 });
+
+describe("haptics map", () => {
+  it("gives every touch a buzz, firmer for deeper presses and harder landings, softer for soft squishies", async () => {
+    const { buzzFor, strokeTickDue } = await import("./haptics");
+    for (const t of ["contact", "tap", "pressStart", "pressTick", "release", "strokeTick", "tickle", "flick", "hug", "friend", "landing"] as const) {
+      expect(buzzFor(t)).toBeGreaterThanOrEqual(4);
+    }
+    expect(buzzFor("pressTick", 1)).toBeGreaterThan(buzzFor("pressTick", 0));
+    expect(buzzFor("landing", 1, 0)).toBe(30);
+    expect(buzzFor("landing", 1, 1)).toBeLessThan(buzzFor("landing", 1, 0));
+    expect(strokeTickDue(89)).toBe(false);
+    expect(strokeTickDue(90)).toBe(true);
+  });
+});

@@ -18,6 +18,7 @@ import { Effects } from "./fx";
 import { FrameStats } from "./frameStats";
 import { flag } from "./flags";
 import { magnetOffsets, Trauma } from "./juice";
+import { buzzFor } from "./haptics";
 import { Ui, type HandMove, type Screen, type ShelfState, type UiHandlers } from "./ui";
 import { Thumbs } from "./thumbs";
 import { CATALOG, defById, type SquishyDef } from "./catalog";
@@ -279,6 +280,37 @@ function openSpooky(): void {
 // ---- the squishy ------------------------------------------------------
 
 const startDef: SquishyDef = (save.active && defById(save.active)) || CATALOG[0];
+/**
+ * The impact frame: one soft, pale ring on the floor where a hard toss lands, gone in about a tenth of a second.
+ * One mesh, reused, so it never allocates.
+ */
+const impactRing = (() => {
+  const mat = new THREE.MeshBasicMaterial({ color: "#fff4fa", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 40), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.visible = false;
+  mesh.renderOrder = 2;
+  let left = 0;
+  let size = 1;
+  return {
+    mesh,
+    show(at: THREE.Vector3, k: number) {
+      mesh.position.set(at.x, 0.01, at.z);
+      size = 0.8 + k * 0.6;
+      left = 0.12;
+      mesh.visible = true;
+    },
+    step(dt: number) {
+      if (left <= 0) return;
+      left -= dt;
+      const t = 1 - Math.max(0, left) / 0.12;
+      mesh.scale.setScalar(size * (1 + t * 0.6));
+      mat.opacity = 0.55 * (1 - t);
+      if (left <= 0) mesh.visible = false;
+    },
+  };
+})();
+stage.scene.add(impactRing.mesh);
 /** Camera bump on hard landings (trauma², settles to zero). Never with reduced motion. */
 const trauma = new Trauma();
 const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -290,6 +322,7 @@ const squishy = new Squishy(startDef, {
   },
   impact: (k) => {
     if (flag("trauma")) trauma.add(k * 0.6);
+    if (flag("impactFrame") && k > 0.45) impactRing.show(squishy.group.position, k);
   },
   did: (a) => {
     if (!save.tried.includes(a)) {
@@ -571,6 +604,21 @@ function tapBaby(key: string): void {
 
 /** Babies a week old grow up, one card each. */
 let growQueue = Promise.resolve();
+/**
+ * Resolves on the first frame the closet is showing, no card is open and no finger is down, so a card never opens
+ * under a finger mid-squish. Checked once per frame (no timers).
+ */
+const freeWaiters: Array<() => void> = [];
+function whenFree(): Promise<void> {
+  return new Promise((ok) => freeWaiters.push(ok));
+}
+function wakeFree(): void {
+  if (!freeWaiters.length || screen !== "closet" || ui.busy || fingers.size) return;
+  // One card at a time: the next waiter gets its turn after this one's card closes.
+  freeWaiters.shift()!();
+}
+/** A card that throws must not stop every card after it. */
+const keepGoing = (e: unknown) => noteError(`card: ${String((e as Error)?.message ?? e)}`);
 function checkGrowUp(): void {
   const grown = growUp(save, Date.now());
   if (!grown.length) return;
@@ -581,8 +629,8 @@ function checkGrowUp(): void {
   for (const g of grown) {
     const def = defById(g.baby.kind);
     if (!def) continue;
-    growQueue = growQueue.then(async () => {
-      while (screen !== "closet" || ui.busy) await new Promise((r) => setTimeout(r, 500));
+    growQueue = growQueue.catch(keepGoing).then(async () => {
+      await whenFree();
       sfx.chime(true);
       fx.emit("sparkle", squishy.topPoint(), 10);
       await ui.card({ def, name: nameOf(save, def.id), mood: g.mood, grew: true, stars: g.joined ? 5 : undefined });
@@ -621,8 +669,8 @@ function showNewHat(id: string): void {
   const hat = hatById(id);
   if (!hat) return;
   ui.newHat(true);
-  hatQueue = hatQueue.then(async () => {
-    while (screen !== "closet" || ui.busy) await new Promise((r) => setTimeout(r, 400));
+  hatQueue = hatQueue.catch(keepGoing).then(async () => {
+    await whenFree();
     sfx.chime(true);
     const wear = await ui.hatCard(id, hat.name);
     if (wear) wearHat(id);
@@ -648,8 +696,8 @@ function showSetDone(p: SetPresent): void {
   const hat = hatById(p.set.hat);
   if (!hat) return;
   if (p.newHat) ui.newHat(true);
-  hatQueue = hatQueue.then(async () => {
-    while (screen !== "closet" || ui.busy) await new Promise((r) => setTimeout(r, 400));
+  hatQueue = hatQueue.catch(keepGoing).then(async () => {
+    await whenFree();
     sfx.chime(true);
     fx.emit("sparkle", squishy.topPoint(), 14);
     const wear = await ui.setCard(p.set.name, p.set.hat, hat.name, p.stars, p.cookies);
@@ -1810,18 +1858,21 @@ canvas.addEventListener("pointerdown", (e) => {
     // Babies first: they're small and right in front. A finger landing near one (not quite on it) still counts.
     const n = magnet(e.clientX, e.clientY, () => nursery.hit(ray));
     if (n) {
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       if (n.kind === "sleeper") void foundBaby();
       else tapBaby(n.key);
       return;
     }
     const f = magnet(e.clientX, e.clientY, () => crew.hit(ray));
     if (f) {
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       const h = ray.intersectObject(f.sq.mesh, false)[0];
       crew.tap(f, h?.point ?? f.sq.topPoint());
       return;
     }
     const v = visitors.hit(ray);
     if (v) {
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       visitors.tap(v);
       return;
     }
@@ -1844,7 +1895,7 @@ canvas.addEventListener("pointerdown", (e) => {
   if (!squishy.isHome && nearSquishy(e.clientX, e.clientY)) squishy.earlyTap(dirAt(e.clientX, e.clientY));
   const onBody = squishy.isHome && nearSquishy(e.clientX, e.clientY) !== null;
   // Feel the contact the moment the finger lands, not on lift-off.
-  if (onBody && flag("feedbackLayers")) sfx.vibrate(6);
+  if (onBody && flag("feedbackLayers")) sfx.vibrate(buzzFor("contact", 0, squishy.def.soft));
   if (onBody) squishy.yawTarget = 0;
   if (onBody) {
     const dir = fingerDir(e.clientX, e.clientY);
@@ -2129,6 +2180,7 @@ function frame(): void {
   const sway = calmMotion() ? { roll: 0, bob: 0 } : place.sway(now);
   swayCamera(camera, sway.roll, sway.bob);
   trauma.step(dt);
+  impactRing.step(dt);
   if (trauma.value > 0 && !calmMotion()) {
     const sh = trauma.shake(now);
     camera.position.x += sh.x;
@@ -2152,6 +2204,7 @@ function frame(): void {
     }
   }
   stepHints();
+  wakeFree();
   // Glitter and gold squishies give off the odd soft glimmer, and so does one fresh from the bath.
   if (screen === "closet" && squishy.group.visible && (squishy.def.finish === "glitter" || squishy.def.finish === "gold" || now < freshUntil) && now > glimmerAt) {
     glimmerAt = now + 1.2 + Math.random() * 1.6;

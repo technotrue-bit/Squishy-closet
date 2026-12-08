@@ -16,6 +16,7 @@ import { FLY_PLANE_Z } from "./view";
 import { DUST_FROM, FLY_FROM, flyAt, makeFly, mudPins } from "./dirt";
 import { apexGravity, easeInOut, Hitstop, impactStrength, InputBuffer } from "./juice";
 import { flag } from "./flags";
+import { buzzFor, strokeTickDue, type Touch } from "./haptics";
 
 class Spring {
   x = 0;
@@ -214,6 +215,9 @@ export class Squishy {
   private tickles: number[] = [];
   private lastPurr = 0;
   private strokeLove = 0;
+  /** Pixels petted since the last soft tick, and when the last squeeze tick was. */
+  private strokeTickPx = 0;
+  private pressTickAt = 0;
   private now = 0;
   private zzAt = 0;
 
@@ -719,6 +723,12 @@ export class Squishy {
     if (this.interacted()) return;
   }
 
+  /** A buzz for this touch from the haptics table, lighter for softer squishies (switch feedbackLayers). */
+  private haptic(t: Touch, k = 0, legacyMs = 0): void {
+    if (flag("feedbackLayers")) sfx.vibrate(buzzFor(t, k, this.def.soft));
+    else if (legacyMs) sfx.vibrate(legacyMs);
+  }
+
   tap(dir: THREE.Vector3): void {
     if (this.mode !== "home") return;
     if (this.interacted()) return;
@@ -740,7 +750,7 @@ export class Squishy {
       this.ev.love(1);
     }
     this.talk = 0.8;
-    sfx.vibrate(10);
+    this.haptic("tap", 0, 10);
     this.ev.did("tap");
   }
 
@@ -751,7 +761,8 @@ export class Squishy {
     this.slowRise = 0;
     this.dentDir.copy(dir);
     sfx.squeak(this.pitch * 0.8, 0.22, 0.3);
-    sfx.vibrate(15);
+    this.haptic("pressStart", 0, 15);
+    this.pressTickAt = this.now;
   }
 
   pressHold(held: number): void {
@@ -760,6 +771,11 @@ export class Squishy {
     // The dent under each finger does most of the squish; the whole bun gives a little.
     this.squash.target = 0.05 + (this.feel.squashMax - 0.05) * k;
     this.setExpr("squeeze", 0.2);
+    // A soft tick every fifth of a second, firmer as the squeeze goes deeper.
+    if (k > 0 && k < 1 && this.now - this.pressTickAt > 0.2) {
+      this.pressTickAt = this.now;
+      this.haptic("pressTick", k);
+    }
     if (held > 0.6) this.ev.did("hold");
   }
 
@@ -772,6 +788,7 @@ export class Squishy {
     this.slowRise = held > 0.45 ? this.feel.riseTime : 0;
     // Hold the squashed pose for a beat as the finger lets go, so the release reads.
     if (held > 0.45) this.stop.hit(0.05);
+    this.haptic("release", held > 0.45 ? 1 : 0);
     if (this.slowRise > 0) sfx.sigh(this.pitch);
     else sfx.squeak(this.pitch * 1.1, 0.1, 0.25);
     this.setExpr("happy", 1.2);
@@ -793,6 +810,11 @@ export class Squishy {
         sfx.purr(0.6);
       }
       this.strokeLove += Math.hypot(dx, dy);
+      this.strokeTickPx += Math.hypot(dx, dy);
+      if (strokeTickDue(this.strokeTickPx)) {
+        this.strokeTickPx = 0;
+        this.haptic("strokeTick");
+      }
       if (this.strokeLove > 140) {
         this.strokeLove = 0;
         this.ev.love(2);
@@ -814,6 +836,7 @@ export class Squishy {
     this.tickles.push(this.now);
     this.setExpr("giggle", 0.9);
     sfx.giggle(this.pitch);
+    this.haptic("tickle");
     this.turn.v += (Math.random() < 0.5 ? -1 : 1) * 5;
     this.squash.v += 1.2;
     this.ev.love(3);
@@ -852,6 +875,7 @@ export class Squishy {
     this.setExpr("surprised", 0.8);
     sfx.whoosh();
     sfx.squeak(this.pitch * 1.3, 0.2, 0.3);
+    this.haptic("flick");
     this.ev.did("flick");
   }
 
@@ -864,6 +888,7 @@ export class Squishy {
     this.squash.target = 0.1;
     this.dent.target = 0;
     sfx.squeak(this.pitch * 0.9, 0.3, 0.25);
+    this.haptic("hug");
     this.ev.did("hug");
   }
 
@@ -1111,7 +1136,7 @@ export class Squishy {
         sfx.squeak(this.pitch * (0.9 + Math.random() * 0.2), 0.1, Math.min(0.35, impact * 0.04));
         // The harder it lands, the firmer the buzz, the longer the freeze and the bigger the camera bump.
         const hard = impactStrength(impact);
-        sfx.vibrate(flag("feedbackLayers") ? 10 + Math.round(hard * 20) : 18);
+        this.haptic("landing", hard, 18);
         if (hard > 0.3) {
           this.stop.hit(0.02 + hard * 0.04);
           this.ev.impact?.(hard);

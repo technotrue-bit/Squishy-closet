@@ -17,7 +17,7 @@
 | Jump buffering | HAVE | bug fixed: squishy.ts hop() queues one mid-air hop (hopQueued) and a `crouching` guard stops the double boost; played on landing | none |
 | Input buffering | HAVE | juice.ts InputBuffer (tested); squishy.ts early buffer plays a tap on arrival home; flag inputBuffer | Buffer pets and tickles too. |
 | Hitstop | HAVE | juice.ts Hitstop (tested: 50 ms = 3 held frames, no time lost); squishy.ts update scales physics dt; on long-squish release and hard landings; flag hitstop | Frame-step capture on a phone to tune 20-60 ms. |
-| Impact frame | MISSING | none found | One soft ring/flash frame on hard landings (squishy.ts:1058), gentle for kids. |
+| Impact frame | HAVE | main.ts impactRing: one soft additive ring on the floor for 0.12 s where a hard toss lands, reused mesh (no allocation); flag impactFrame | Frame-step capture to tune. |
 | Screen shake / trauma | HAVE | juice.ts Trauma, shake = trauma² (tested); main.ts frame applies after sway; fed by squishy impact events; off under reduced motion; flag trauma | Tune amplitude on device. |
 | Camera lead / look-ahead | N/A | view.ts:31 fixed framing by design; nothing travels off screen | Maps to a small drift toward a tossed squishy, optional. |
 | Camera damping / smoothing | PARTIAL | main.ts stepTray eased; bath zoom snaps (main.ts frameCamera) | Exponential, frame-rate independent ease for bath and zoom changes. |
@@ -41,14 +41,14 @@
 | Procedural animation | HAVE | squishy.ts:920-931 120 Hz springs; :1092-1131 idle fidgets; :1200 eye look-at | Strong already. |
 | Ragdoll / active ragdoll | HAVE | maps to soft-body springs: squishy.ts:18-31, 672-688 per-finger dents | none |
 | Juice | HAVE | squishy.ts:710-842 sound+face+fx+waves per gesture | A "calm" switch for sensitive kids. |
-| Feedback layering | PARTIAL | tap: sound+face+fx+haptic; contact haptic and scaled landing haptic+freeze+camera (this branch); stroke/tickle/hug/friend/visitor/baby still have no haptic | Haptic on the remaining gestures. |
-| Haptics / rumble | PARTIAL | native.ts:39-51 impact styles; squishy.ts landing buzz now scales with impact (10-30 ms); light buzz on contact (main.ts pointerdown) | Ticks while stroking; ramp while pressing. |
-| Adaptive triggers | N/A | phone, no controller triggers | Maps to a haptic ramp as the dent deepens. |
+| Feedback layering | HAVE | every gesture now layers sound + face/fx + haptic: haptics.ts buzzFor table (tested) used by tap, press, squeeze ticks, release, stroke ticks, tickle, flick, hug, landings (squishy.ts haptic) and friend/visitor/baby taps (main.ts); flag feedbackLayers | Device tuning. |
+| Haptics / rumble | HAVE | haptics.ts buzzFor: per-touch lengths, deeper squeeze and harder landing buzz firmer, softer squishies buzz less (tested); native.ts:39-51 maps to iPhone impact styles | Feel-test on a device. |
+| Adaptive triggers | N/A | phones have no controller triggers; mapped to the squeeze haptic ramp (squishy.ts pressHold pressTick, haptics.ts) | none |
 | Aim assist / magnetism | HAVE | maps to touch magnetism: main.ts grace radius on the main bun; main.ts magnet() tries 17 nearby points for babies and friends (juice.ts magnetOffsets, tested); flag touchMagnet | Tune the 26 px radius on small phones. |
 | Input dead zones / response curves | HAVE | gestures.ts:19-22 HOLD_MS 190, MOVE_PX 12, flick 1000 px/s | Scale px thresholds by screen size. |
 | Turn rate / sensitivity curves | N/A | no camera control; squishy.ts:774 drag spin only | none |
 | Readability / telegraphing | HAVE | squishy.ts:1107-1111 yawn before sleep; :905 crouch; main.ts hint hand | none |
-| Weight / heft | HAVE | feel.ts:30-67 one softness number drives every spring | Tie sound pitch and haptic strength to softness. |
+| Weight / heft | HAVE | feel.ts:30-67 one softness number drives every spring, and now haptic strength (haptics.ts soft scaling) | Tie sound pitch to softness. |
 | Momentum preservation | HAVE | gestures.ts:131-136 release velocity → squishy.ts:827 | none |
 
 Core loop as the code implements it: squish, pet, tickle, toss or hug your squishy for spring reactions and love;
@@ -158,7 +158,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 |---|---|---|---|
 | Liveness | HAVE | boot.ts races the save restore against 2.5 s; mirror 1500 ms (mirror.ts:14); purchase timeouts (apple.ts:14,67) | Event-driven card queue (see Livelock). |
 | Deadlock freedom | N/A | one JS thread, no locks | Only risk is the unbounded boot await (Liveness). |
-| Livelock | PARTIAL | hat/grow-up queues poll `while (screen !== "closet" \|\| ui.busy)` (main.ts:564,604) | Event-driven wake. |
+| Livelock | HAVE | card queues no longer poll: main.ts whenFree/wakeFree resolves on the first frame the closet is free and no finger is down; a failed card no longer stops later ones (catch(keepGoing)) | none |
 | Starvation | N/A | single-threaded event loop, no competing workers | none |
 | Race conditions | HAVE | fixed this branch: `movingIn` blocks persist() during the 900 ms move-in reload (main.ts bringIn); press/hug ends always delivered (main.ts Gestures) | Keep tests on both. |
 | Linearizability | N/A | no concurrent ops; Preferences.set is fire-and-forget (native.ts:92) | Serialize Preferences writes per key. |
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 100 |
-| PARTIAL | 66 |
-| MISSING | 41 |
+| HAVE (of which 0 behind a switch that is off) | 104 |
+| PARTIAL | 63 |
+| MISSING | 40 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -432,12 +432,12 @@ Bugs found while auditing: 1.
 
 | section | HAVE | PARTIAL | MISSING | N/A |
 |---|---|---|---|---|
-| Game feel | 21 | 3 | 1 | 12 |
+| Game feel | 24 | 1 | 0 | 12 |
 | Fun and motivation | 19 | 9 | 1 | 3 |
 | Responsiveness | 5 | 3 | 0 | 1 |
 | Interface | 11 | 6 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
-| Systems correctness | 6 | 4 | 0 | 6 |
+| Systems correctness | 7 | 3 | 0 | 6 |
 | Testing | 3 | 1 | 0 | 0 |
 | Performance | 4 | 13 | 7 | 7 |
 | Light | 2 | 4 | 5 | 14 |
