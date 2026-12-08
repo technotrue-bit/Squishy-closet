@@ -257,7 +257,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Virtual shadow maps | N/A | not available in WebGL2 on phones | none |
 | Ray-traced shadows | N/A | not available in WebGL2 on phones | Substitute: blob shadows. |
 | PCF / PCSS soft shadows | MISSING | no shadow maps | PCFSoft if a map is added. |
-| Contact shadows | PARTIAL | radial blob shrinks/fades with height (scene.ts:67-76; main.ts frame) | Darker tight core. |
+| Contact shadows | HAVE | squishies: radial blob shrinking with height (scene.ts:67-76; main.ts frame); props: soft contact shadow under each standing prop (contact.ts) | Darker tight core for the hero. |
 | Shadow bias / acne / peter-panning | N/A | no shadow maps | none |
 | Ambient occlusion (SSAO / GTAO / RTAO) | MISSING | painted lines only (skin.ts:72-90) | Baked vertex AO on props. |
 | Specular occlusion | MISSING | none | Comes with vertex AO. |
@@ -386,7 +386,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Biome / ecotope rules | N/A | hand-placed stylised places | none |
 | Tree growth models (space colonization, L-systems) | N/A | blob trees fit the toy style (autumn.ts:325) | none |
 | Leaf litter | HAVE | falling leaves settle and fade (autumn.ts:241-258); leaf piles (autumn.ts:343) | Keep. |
-| Terrain blending | MISSING | none | AO ring where props meet ground. |
+| Terrain blending | HAVE | a soft contact shadow under every prop standing on the floor, batched into one draw call per place (contact.ts groundContacts, tested; batch.ts); living-room before/after shows the TV stand, sofa and shelf grounded; flag contactShadows | AO rings for props on slopes (none yet). |
 | Erosion / hydrology | N/A | no terrain | none |
 
 ## Audio
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 119 |
-| PARTIAL | 59 |
-| MISSING | 29 |
+| HAVE (of which 0 behind a switch that is off) | 121 |
+| PARTIAL | 58 |
+| MISSING | 28 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -441,13 +441,13 @@ Bugs found while auditing: 1.
 | Testing | 3 | 1 | 0 | 0 |
 | Performance | 7 | 14 | 3 | 7 |
 | Light | 2 | 5 | 4 | 14 |
-| Shadows and darkness | 0 | 2 | 4 | 5 |
+| Shadows and darkness | 1 | 1 | 4 | 5 |
 | Materials and surfaces | 11 | 3 | 4 | 7 |
 | Reflections | 1 | 1 | 1 | 3 |
 | Sky, air and water | 1 | 2 | 4 | 6 |
 | Camera | 3 | 4 | 1 | 7 |
 | Anti-aliasing and temporal | 6 | 0 | 0 | 6 |
 | Geometry and detail | 4 | 2 | 0 | 4 |
-| Nature | 1 | 2 | 3 | 3 |
+| Nature | 2 | 2 | 2 | 3 |
 | Audio | 6 | 0 | 0 | 3 |
 | Production and quality | 2 | 4 | 4 | 0 |

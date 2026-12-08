@@ -7,6 +7,7 @@ describe("static batching of floor decals", () => {
     expect(isFlatDecal({ x: 0.1, y: 0, z: 0.1 })).toBe(true);
     expect(isFlatDecal({ x: 0.4, y: 0.4, z: 0.4 })).toBe(false);
     expect(isFlatDecal({ x: 30, y: 0, z: 30 })).toBe(false); // the floor itself
+    expect(isFlatDecal({ x: 2.4, y: 0, z: 1.2 })).toBe(true); // a contact shadow
   });
 
   it("merges same-look specks into one mesh in the same place, and leaves everything else alone", () => {

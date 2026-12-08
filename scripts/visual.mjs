@@ -3,6 +3,10 @@
 // than a small tolerance. After an intended look change, run with --update and commit the new goldens.
 //
 //   npm run build && node scripts/visual.mjs [--update] [--flags name:off]
+//
+// Note: every new three.js object takes a random number for its id, so a change that adds objects shifts the
+// seeded random sequence and friends wander to other spots. Then compare the scene with the switch off and on
+// (e.g. --flags contactShadows:off) before updating the goldens.
 
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -44,7 +48,9 @@ async function render(scene) {
   // Time stands still until we step it, so loading speed never changes what is on screen.
   await page.clock.install({ time: new Date(scene.date) });
   await page.clock.pauseAt(new Date(scene.date));
-  await page.goto(`http://localhost:${PORT}/${scene.query}${flags ? `&flags=${flags}` : ""}`);
+  // Background prewarm builds other places as compiles finish, which shifts the shared random numbers: keep it out
+  // so only real look changes move pixels.
+  await page.goto(`http://localhost:${PORT}/${scene.query}&flags=prewarm:off${flags ? `,${flags}` : ""}`);
   await page.waitForLoadState("networkidle");
   // Step the game forward in fixed slices of fake time so every run sees the same frames.
   for (let i = 0; i < 120; i++) await page.clock.runFor(1000 / 30);

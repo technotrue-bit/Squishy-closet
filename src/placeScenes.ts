@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { plainPokes } from "./plainPokes";
 import { batchDecals } from "./batch";
+import { groundContacts } from "./contact";
 import { flag } from "./flags";
 import { canvasTex, HOME_BOX_SCALE, LID_R, LID_REST, STEAMER_R } from "./scene";
 import { placeById, type JobDef, type PlaceId } from "./places";
@@ -1467,7 +1468,9 @@ export function placeScene(id: PlaceId): PlaceScene {
     const dress = dressFor(today());
     if (dress === "halloween") dressPlace(p);
     else if (dress === "autumn") dressAutumn(p);
-    // Small flat decorations on the floor are drawn together, one draw call per look (batch.ts).
+    // A soft shadow under every prop standing on the floor (contact.ts), then small flat things on the floor are
+    // drawn together, one draw call per look (batch.ts).
+    if (flag("contactShadows")) groundContacts(p.group, [...p.spots.map((s) => s.at), p.box.at]);
     if (flag("batching")) batchDecals(p.group);
     if (dress) {
       // Seasonal dress brings its own things to tap.

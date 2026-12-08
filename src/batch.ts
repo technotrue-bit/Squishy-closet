@@ -7,7 +7,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** A flat little thing lying on the ground: worth merging. */
 export function isFlatDecal(size: { x: number; y: number; z: number }): boolean {
-  return size.y < 0.02 && Math.max(size.x, size.z) < 0.6;
+  // Up to a few metres across (contact shadows, rugs, petals); the floor and the shoreline are far bigger.
+  return size.y < 0.02 && Math.max(size.x, size.z) < 5;
 }
 
 /** Materials that draw the same can share one draw call. */

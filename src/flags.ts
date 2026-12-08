@@ -51,6 +51,8 @@ export const FLAG_DEFAULTS = {
   oneFingerHug: true,
   /** A soft gummy glow at a squishy's edges, as if light soaked into it (fake subsurface scattering). */
   sss: true,
+  /** A soft shadow under each prop standing on the floor, so nothing looks pasted on. */
+  contactShadows: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

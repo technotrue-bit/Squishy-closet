@@ -28,7 +28,7 @@ await page.addInitScript(() => {
   const save = { v: 7, sound: false, love: 0, boxes: 0, tutorial: "done", owned: { "bao-rosy-matte": { got: Date.now(), mood: "bouncy" } }, active: "bao-rosy-matte", place: "room", seen: ["care", "keep"] };
   if (!localStorage.getItem("squishycloset.save")) localStorage.setItem("squishycloset.save", JSON.stringify(save));
 });
-await page.goto(`http://localhost:${PORT}/`);
+await page.goto(`http://localhost:${PORT}/${process.env.FLAGS ? `?flags=${process.env.FLAGS}` : ""}`);
 await page.waitForSelector(".play", { timeout: 90000 });
 await page.evaluate(() => document.querySelector(".play").click());
 await page.waitForTimeout(2500);
