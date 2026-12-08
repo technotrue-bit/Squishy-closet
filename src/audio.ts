@@ -3,6 +3,8 @@
 // "ooOOoo" for Halloween. No recordings, no voices.
 
 import { haptic, inApp } from "./native";
+import { flag } from "./flags";
+import { allowVoice, vary } from "./voices";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -30,7 +32,8 @@ export function unlockAudio(): void {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   // "interrupted" is iPhone's word for audio stopped by a call, an alarm or leaving the app.
-  if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume();
+  if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().then(() => !bed && bedWant && setAmbience(bedWant));
+  else if (!bed && bedWant) setAmbience(bedWant);
 }
 
 // In the app, sounds stop the moment it goes to the background and come back when it returns, so nothing keeps
@@ -45,7 +48,84 @@ if (inApp()) {
 
 function ready(): AudioContext | null {
   if (!ctx || !master || !enabled || ctx.state !== "running") return null;
+  // A flurry of taps drops the extra sounds instead of piling them up (voices.ts).
+  if (flag("voiceLimit") && !allowVoice(ctx.currentTime)) return null;
   return ctx;
+}
+
+/** A small nudge to pitch so a repeated sound never sounds copied. */
+const nudge = (x: number): number => (flag("soundVariation") ? vary(x, Math.random()) : x);
+
+// ---- rooms and places --------------------------------------------------
+
+let wet: GainNode | null = null;
+/** The bath's echo: master also feeds a short, soft room reverb whose level is turned up in the bath. */
+function reverbBus(c: AudioContext): GainNode {
+  if (wet) return wet;
+  const len = Math.floor(c.sampleRate * 1.1);
+  const ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+  }
+  const conv = c.createConvolver();
+  conv.buffer = ir;
+  wet = c.createGain();
+  wet.gain.value = 0;
+  master!.connect(conv).connect(wet).connect(c.destination);
+  return wet;
+}
+
+/** "bath" turns the echo up; null turns it off. */
+export function setRoom(room: "bath" | null): void {
+  if (!ctx || !master) return;
+  const g = reverbBus(ctx);
+  const to = room === "bath" && flag("reverb") ? 0.32 : 0;
+  g.gain.setTargetAtTime(to, ctx.currentTime, 0.25);
+}
+
+let bed: { src: AudioBufferSourceNode; gain: GainNode; lfo: OscillatorNode } | null = null;
+let bedWant: string | null = null;
+/**
+ * A quiet looping sound bed for a place: slow waves (filtered noise that swells) by the sea, a soft low room
+ * tone indoors. Crossfades over a second. Waits for audio to be unlocked by the first touch.
+ */
+export function setAmbience(place: string | null): void {
+  bedWant = flag("ambience") ? place : null;
+  const c = ctx;
+  if (!c || !master || !noiseBuf || c.state !== "running") return;
+  const t = c.currentTime;
+  if (bed) {
+    const old = bed;
+    old.gain.gain.setTargetAtTime(0.0001, t, 0.4);
+    setTimeout(() => {
+      old.src.stop();
+      old.lfo.stop();
+    }, 2000);
+    bed = null;
+  }
+  if (!bedWant) return;
+  const sea = bedWant === "beach" || bedWant === "boat";
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = sea ? 520 : 180;
+  const gain = c.createGain();
+  gain.gain.value = 0.0001;
+  const level = sea ? 0.05 : 0.018;
+  gain.gain.setTargetAtTime(level, t, 0.6);
+  // Waves: the level swells and falls every ~7 s.
+  const lfo = c.createOscillator();
+  lfo.frequency.value = sea ? 0.14 : 0.05;
+  const depth = c.createGain();
+  depth.gain.value = level * (sea ? 0.8 : 0.3);
+  lfo.connect(depth).connect(gain.gain);
+  src.connect(lp).connect(gain).connect(master);
+  src.start(t);
+  lfo.start(t);
+  bed = { src, gain, lfo };
 }
 
 function env(g: GainNode, t: number, peak: number, attack: number, hold: number, release: number): void {
@@ -116,6 +196,7 @@ export function boing(pitch = 1): void {
   const t = c.currentTime;
   const o = c.createOscillator();
   o.type = "sine";
+  pitch = nudge(pitch);
   o.frequency.setValueAtTime(180 * pitch, t);
   o.frequency.exponentialRampToValueAtTime(520 * pitch, t + 0.08);
   o.frequency.exponentialRampToValueAtTime(260 * pitch, t + 0.3);
@@ -139,7 +220,7 @@ export function thud(strength = 1): void {
   const t = c.currentTime;
   const o = c.createOscillator();
   o.type = "sine";
-  o.frequency.setValueAtTime(140, t);
+  o.frequency.setValueAtTime(nudge(140), t);
   o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
   const g = c.createGain();
   env(g, t, Math.min(0.5, 0.15 + strength * 0.2), 0.005, 0.02, 0.2);
@@ -233,13 +314,14 @@ export function chime(big = false): void {
   if (!c || !master) return;
   const t = c.currentTime;
   const notes = big ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [783.99, 1046.5];
+  const k = nudge(1);
   notes.forEach((f, i) => {
     const o = c.createOscillator();
     o.type = "sine";
-    o.frequency.value = f;
+    o.frequency.value = f * k;
     const o2 = c.createOscillator();
     o2.type = "sine";
-    o2.frequency.value = f * 2.01;
+    o2.frequency.value = f * 2.01 * k;
     const g = c.createGain();
     const st = t + i * (big ? 0.09 : 0.07);
     env(g, st, 0.16, 0.005, 0.03, big ? 0.7 : 0.4);
@@ -260,8 +342,9 @@ export function pop(): void {
   const t = c.currentTime;
   const o = c.createOscillator();
   o.type = "sine";
-  o.frequency.setValueAtTime(900, t);
-  o.frequency.exponentialRampToValueAtTime(240, t + 0.07);
+  const k = nudge(1);
+  o.frequency.setValueAtTime(900 * k, t);
+  o.frequency.exponentialRampToValueAtTime(240 * k, t + 0.07);
   const g = c.createGain();
   env(g, t, 0.3, 0.003, 0.01, 0.08);
   o.connect(g).connect(master);

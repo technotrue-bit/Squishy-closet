@@ -111,6 +111,7 @@ renderer.domElement.addEventListener("webglcontextrestored", () => location.relo
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
+if (flag("vignette")) app.appendChild(Object.assign(document.createElement("div"), { className: "vignette" }));
 
 /** The poster for TrueAIGaming's game card (see poster.ts): a made-up collection that is never saved. */
 const poster = isPoster(location.search);
@@ -687,6 +688,8 @@ function goPlace(id: PlaceId, quiet = false): void {
   visitors.setPlace(p);
   nursery.setPlace();
   ui.setJobs(save.jobs[id] ?? 0);
+  sfx.setAmbience(id);
+  softenImage(stage.scene);
   if (!quiet) {
     sfx.whoosh();
     sfx.chime(false);
@@ -1505,12 +1508,15 @@ function startBath(): void {
   setScreen("bath");
   ui.bathStep(-1, "Bath time!", `In you hop, ${nameOf(save, save.active)}!`);
   bath.start();
+  sfx.setRoom("bath");
+  softenImage(stage.scene);
 }
 
 /** Out of the bath and back on the floor; a whole bath earns love (and the first one, a shower cap). */
 function endBath(clean: boolean): void {
   if (screen !== "bath") return;
   bath.stop();
+  sfx.setRoom(null);
   squishy.basket.r = 0;
   squishy.placeAt(FLOOR_HOME);
   squishy.hello();
@@ -1646,6 +1652,32 @@ function toScreen(p: THREE.Vector3): { x: number; y: number } {
   return { x: ((s.x + 1) / 2) * window.innerWidth, y: ((1 - s.y) / 2) * window.innerHeight };
 }
 /** Touches near the bun count too, so small fingers don't miss. */
+/**
+ * Free image wins, once per material: dithering so soft skies and fog never band, alpha-to-coverage so cut-out
+ * leaves get soft edges under MSAA, and anisotropic filtering so floors and the sea stay sharp at a slant.
+ */
+const softened = new WeakSet<THREE.Material>();
+function softenImage(root: THREE.Object3D): void {
+  if (!flag("softImage")) return;
+  const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (softened.has(m)) continue;
+      softened.add(m);
+      m.dithering = true;
+      if (m.alphaTest > 0) m.alphaToCoverage = true;
+      const map = (m as THREE.MeshStandardMaterial).map;
+      if (map && map.anisotropy < aniso) {
+        map.anisotropy = aniso;
+        map.needsUpdate = true;
+      }
+      m.needsUpdate = true;
+    }
+  });
+}
+
 /** Tries the touch spot, then rings around it, so small things are easy to hit. Leaves `ray` aimed at the hit. */
 const MAGNET = magnetOffsets(26);
 function magnet<T>(x: number, y: number, test: () => T | null): T | null {

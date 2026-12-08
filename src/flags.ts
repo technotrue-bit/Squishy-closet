@@ -17,6 +17,16 @@ export const FLAG_DEFAULTS = {
   feedbackLayers: true,
   /** Pitch and volume nudged on every sound so repeats never sound copied. */
   soundVariation: true,
+  /** At most a handful of new sounds at once, so a flurry of taps never turns into a wall of noise. */
+  voiceLimit: true,
+  /** A soft room echo in the bath. */
+  reverb: true,
+  /** A quiet sound bed for each place: waves at the beach and on the boat, a soft room hum indoors. */
+  ambience: true,
+  /** Banding-free gradients (dithering), soft leaf edges and sharper floors at an angle. */
+  softImage: true,
+  /** A very soft darkening at the screen's corners, to draw the eye to the middle. */
+  vignette: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

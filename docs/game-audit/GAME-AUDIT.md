@@ -337,7 +337,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Bloom / glare | PARTIAL | faked with halo sprites | Keep halo cards. |
 | Lens flare | N/A | no bright sun in view; style | none |
 | Chromatic aberration | N/A | blurs a kids' toy look for no gain | none |
-| Vignetting | MISSING | none | CSS radial overlay, free. |
+| Vignetting | HAVE | CSS radial overlay (ui.ts .vignette, main.ts), no GPU cost; flag vignette; before/after in bench/shots | Tune strength per place. |
 | Film grain / sensor noise | N/A | clean toy look | none |
 | Lens distortion | N/A | clean stylised toy look | none |
 | Halation | N/A | clean stylised toy look | none |
@@ -356,9 +356,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Denoising (SVGF / a-trous) | N/A | no noisy RT signal | none |
 | Specular aliasing | PARTIAL | glitter grid pow 14 with no fwidth fade (squishy.ts:1452-1464) | Fade flecks by fwidth. |
 | Mip mapping | HAVE | three.js default; face regenerates mips (squishy.ts:1218) | Fine. |
-| Anisotropic filtering | PARTIAL | 4x on face and skin (squishy.ts:228,302) | 4-8x on floor/sea/bamboo. |
+| Anisotropic filtering | HAVE | main.ts softenImage raises every scene texture to 4x anisotropy (face and skin already 4x, squishy.ts:228,302); flag softImage | none |
 | Temporal stability / flicker | PARTIAL | MSAA; glitter shimmer risk | Fade flecks. |
-| Blue noise / dithering | MISSING | material.dithering never set | dithering: true on gradients. |
+| Blue noise / dithering | HAVE | main.ts softenImage sets dithering on every scene material once (gradient skies and fog no longer band); flag softImage | none |
 
 ## Geometry and detail
 
@@ -366,7 +366,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 |---|---|---|---|
 | Virtualized geometry / meshlets | N/A | not available in WebGL2 on phones | Merged static meshes. |
 | Mesh shaders | N/A | not available in WebGL2 on phones | Instancing. |
-| Alpha to coverage | MISSING | leaves alphaTest 0.5 with MSAA on (autumn.ts:130) | alphaToCoverage: true. |
+| Alpha to coverage | HAVE | main.ts softenImage turns on alphaToCoverage for cut-out materials (autumn leaves, autumn.ts:130) under MSAA; flag softImage | none |
 | Alpha testing vs alpha blending | HAVE | leaves cut out; glass/particles blended | Keep. |
 | Order-independent transparency | N/A | renderOrder sorting is enough at this layer count | none |
 | Hair and fur strands | N/A | felt uses sheen instead (style) | none |
@@ -395,20 +395,20 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 |---|---|---|---|
 | Spatial audio / HRTF | MISSING | no panner in audio.ts | Stereo pan by screen x for friends and visitors. |
 | Occlusion / obstruction | N/A | single-room scenes | none |
-| Reverb zones / convolution reverb | MISSING | no convolver in audio.ts | Small room reverb in the bath. |
+| Reverb zones / convolution reverb | HAVE | audio.ts setRoom: generated-impulse ConvolverNode, faded in for the bath (main.ts startBath/endBath); flag reverb | Small reverb for the living room. |
 | Doppler effect | N/A | no fast movers | Optional pitch bend on tosses. |
-| Ambience beds | MISSING | no looping bed (audio.ts one-shots only) | Quiet per-place beds with crossfades. |
-| Randomized variation (pitch, volume) | PARTIAL | random pitch on squeaks (squishy.ts:727,1065; bath.ts:613); chime/pop/poke fixed (main.ts poke boing) | Small detune on every sound, flag `soundVariation`. |
+| Ambience beds | HAVE | audio.ts setAmbience: looping filtered-noise bed per place (swelling waves at the beach and boat, soft room tone indoors) with crossfades, started on goPlace; flag ambience | Per-season beds (crackle in autumn). |
+| Randomized variation (pitch, volume) | HAVE | squeaks already varied (squishy.ts:727,1065); boing, thud, chime and pop now nudged ±4% (audio.ts nudge, voices.ts vary, tested); flag soundVariation | Vary each poke type. |
 | Audio LOD | N/A | few simultaneous sounds | none |
 | Adaptive / dynamic music | MISSING | no music (audio.ts:1-3) | Music-box loop by season and bath, own toggle. |
-| Sound priority / voice limiting | PARTIAL | master DynamicsCompressor (audio.ts:25); purr throttled (squishy.ts:777) | Cap concurrent voices. |
+| Sound priority / voice limiting | HAVE | voices.ts allowVoice caps new sounds at 8 per 250 ms (tested), applied in audio.ts ready(); master compressor (audio.ts:25); flag voiceLimit | Priority classes (chimes over squeaks). |
 
 ## Production and quality
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
 | Kill switches / feature flags | HAVE | src/flags.ts registry, ?flags=name:off or localStorage, tested in flags.test.ts (this branch) | Every new feature gets one. |
-| A/B captures | PARTIAL | poster mode gives a fixed scene (main.ts poster); bench.mjs --flags compares a switch on/off | Screenshot pairs per PR. |
+| A/B captures | HAVE | every feature has a switch, so ?poster&flags=name:off vs on gives matched captures (bench/shots/look-ab.png); bench.mjs --flags compares frame times | Automate per PR. |
 | Blind review | MISSING | none | Randomized side-by-side picks for look changes. |
 | Reference matching (photo targets) | MISSING | no reference folder | Real squishy-toy photos next to renders. |
 | Look development | MISSING | no turntable; poster mode is closest | ?lookdev turntable per finish. |
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 91 |
-| PARTIAL | 70 |
-| MISSING | 46 |
+| HAVE (of which 0 behind a switch that is off) | 100 |
+| PARTIAL | 66 |
+| MISSING | 41 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -445,9 +445,9 @@ Bugs found while auditing: 1.
 | Materials and surfaces | 9 | 3 | 6 | 7 |
 | Reflections | 1 | 1 | 1 | 3 |
 | Sky, air and water | 1 | 2 | 4 | 6 |
-| Camera | 1 | 5 | 2 | 7 |
-| Anti-aliasing and temporal | 2 | 3 | 1 | 6 |
-| Geometry and detail | 3 | 2 | 1 | 4 |
+| Camera | 2 | 5 | 1 | 7 |
+| Anti-aliasing and temporal | 4 | 2 | 0 | 6 |
+| Geometry and detail | 4 | 2 | 0 | 4 |
 | Nature | 1 | 2 | 3 | 3 |
-| Audio | 0 | 2 | 4 | 3 |
-| Production and quality | 1 | 4 | 5 | 0 |
+| Audio | 4 | 0 | 2 | 3 |
+| Production and quality | 2 | 3 | 5 | 0 |

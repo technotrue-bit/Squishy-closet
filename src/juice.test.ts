@@ -112,3 +112,17 @@ describe("touch magnetism", () => {
     expect(Math.max(...d)).toBeLessThanOrEqual(40.5);
   });
 });
+
+describe("sound budget", () => {
+  it("lets a handful of sounds through a flurry and then more once it passes", async () => {
+    const { allowVoice, vary } = await import("./voices");
+    const list: number[] = [];
+    let ok = 0;
+    for (let i = 0; i < 30; i++) if (allowVoice(i * 0.005, list, 8)) ok++;
+    expect(ok).toBe(8);
+    expect(allowVoice(1, list, 8)).toBe(true);
+    expect(vary(100, 0)).toBeCloseTo(96);
+    expect(vary(100, 1)).toBeCloseTo(104);
+    expect(vary(100, 0.5)).toBe(100);
+  });
+});
