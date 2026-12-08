@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-08T03:43:54.311Z",
+  "seconds": 6,
+  "flags": "",
+  "note": "headless chromium, software GL: compare against a baseline only",
+  "screens": {
+    "title": {
+      "frames": 94,
+      "p50": 60.3,
+      "p95": 79.8,
+      "p99": 93.4,
+      "max": 93.4,
+      "low1": 10.71,
+      "hitches": 94,
+      "errors": 0
+    },
+    "closet": {
+      "frames": 50,
+      "p50": 117.5,
+      "p95": 138.7,
+      "p99": 188.3,
+      "max": 188.3,
+      "low1": 5.31,
+      "hitches": 50,
+      "errors": 0
+    }
+  }
+}

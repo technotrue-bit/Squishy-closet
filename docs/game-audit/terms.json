@@ -1,0 +1,1234 @@
+[
+ {
+  "section": "Game feel",
+  "term": "Coyote time"
+ },
+ {
+  "section": "Game feel",
+  "term": "Jump buffering"
+ },
+ {
+  "section": "Game feel",
+  "term": "Input buffering"
+ },
+ {
+  "section": "Game feel",
+  "term": "Hitstop"
+ },
+ {
+  "section": "Game feel",
+  "term": "Impact frame"
+ },
+ {
+  "section": "Game feel",
+  "term": "Screen shake / trauma"
+ },
+ {
+  "section": "Game feel",
+  "term": "Camera lead / look-ahead"
+ },
+ {
+  "section": "Game feel",
+  "term": "Camera damping / smoothing"
+ },
+ {
+  "section": "Game feel",
+  "term": "Acceleration curves"
+ },
+ {
+  "section": "Game feel",
+  "term": "Deceleration / friction curves"
+ },
+ {
+  "section": "Game feel",
+  "term": "Air control"
+ },
+ {
+  "section": "Game feel",
+  "term": "Variable jump height"
+ },
+ {
+  "section": "Game feel",
+  "term": "Apex hang / gravity modulation"
+ },
+ {
+  "section": "Game feel",
+  "term": "Fast fall"
+ },
+ {
+  "section": "Game feel",
+  "term": "Corner correction"
+ },
+ {
+  "section": "Game feel",
+  "term": "Ledge forgiveness"
+ },
+ {
+  "section": "Game feel",
+  "term": "Step-up / step offset"
+ },
+ {
+  "section": "Game feel",
+  "term": "Slope handling"
+ },
+ {
+  "section": "Game feel",
+  "term": "Animation cancelling"
+ },
+ {
+  "section": "Game feel",
+  "term": "Animation principles"
+ },
+ {
+  "section": "Game feel",
+  "term": "Squash and stretch"
+ },
+ {
+  "section": "Game feel",
+  "term": "Easing curves"
+ },
+ {
+  "section": "Game feel",
+  "term": "Root motion"
+ },
+ {
+  "section": "Game feel",
+  "term": "Motion matching"
+ },
+ {
+  "section": "Game feel",
+  "term": "Inverse kinematics (IK) / foot planting"
+ },
+ {
+  "section": "Game feel",
+  "term": "Procedural animation"
+ },
+ {
+  "section": "Game feel",
+  "term": "Ragdoll / active ragdoll"
+ },
+ {
+  "section": "Game feel",
+  "term": "Juice"
+ },
+ {
+  "section": "Game feel",
+  "term": "Feedback layering"
+ },
+ {
+  "section": "Game feel",
+  "term": "Haptics / rumble"
+ },
+ {
+  "section": "Game feel",
+  "term": "Adaptive triggers"
+ },
+ {
+  "section": "Game feel",
+  "term": "Aim assist / magnetism"
+ },
+ {
+  "section": "Game feel",
+  "term": "Input dead zones / response curves"
+ },
+ {
+  "section": "Game feel",
+  "term": "Turn rate / sensitivity curves"
+ },
+ {
+  "section": "Game feel",
+  "term": "Readability / telegraphing"
+ },
+ {
+  "section": "Game feel",
+  "term": "Weight / heft"
+ },
+ {
+  "section": "Game feel",
+  "term": "Momentum preservation"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Core loop"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Meta loop"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Flow"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Emergence"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Systemic design"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Affordance"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Signifiers"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Discoverability / secrets"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Variable reward"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Intrinsic vs extrinsic motivation"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Mastery curve"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Difficulty curve / pacing"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Rubber-banding (difficulty)"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Risk vs reward"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Meaningful choice"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Player agency"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Player expression"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Sandbox / toybox"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Environmental storytelling"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Ambient life"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Points of interest density"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Weenies / landmarks"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Golden path"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Breadcrumbing"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Onboarding / FTUE"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Teach by doing"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Diegetic UI"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Social presence"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Collections / completionism"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Daily rhythm / day-night routines"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Photo mode"
+ },
+ {
+  "section": "Fun and motivation",
+  "term": "Replayability"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Perceived latency"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Optimistic UI"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Graceful degradation"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Progressive enhancement"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Skeleton screens / placeholders"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Instant feedback"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Debounce / throttle"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Prefetching"
+ },
+ {
+  "section": "Responsiveness",
+  "term": "Loading masking"
+ },
+ {
+  "section": "Interface",
+  "term": "Progressive disclosure"
+ },
+ {
+  "section": "Interface",
+  "term": "Information scent"
+ },
+ {
+  "section": "Interface",
+  "term": "Visual hierarchy"
+ },
+ {
+  "section": "Interface",
+  "term": "Gestalt principles"
+ },
+ {
+  "section": "Interface",
+  "term": "Fitts's law"
+ },
+ {
+  "section": "Interface",
+  "term": "Hick's law"
+ },
+ {
+  "section": "Interface",
+  "term": "Recognition over recall"
+ },
+ {
+  "section": "Interface",
+  "term": "Consistency / standards"
+ },
+ {
+  "section": "Interface",
+  "term": "Mental model"
+ },
+ {
+  "section": "Interface",
+  "term": "Wayfinding"
+ },
+ {
+  "section": "Interface",
+  "term": "Minimap / compass"
+ },
+ {
+  "section": "Interface",
+  "term": "Waypoints / markers"
+ },
+ {
+  "section": "Interface",
+  "term": "Contextual prompts"
+ },
+ {
+  "section": "Interface",
+  "term": "Focus states / controller navigation"
+ },
+ {
+  "section": "Interface",
+  "term": "Readable text at distance (legibility)"
+ },
+ {
+  "section": "Interface",
+  "term": "Safe area / overscan"
+ },
+ {
+  "section": "Interface",
+  "term": "Accessibility"
+ },
+ {
+  "section": "Interface",
+  "term": "Localization"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Client-side prediction"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Server reconciliation"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Rubber-banding (network)"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Entity interpolation"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Extrapolation / dead reckoning"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Lag compensation / rewind"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Rollback netcode"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Authoritative server"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Tick rate"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Snapshot compression / delta encoding"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Interest management / relevancy"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Jitter buffer"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Clock synchronization"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Input-to-photon latency"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Bandwidth budget"
+ },
+ {
+  "section": "Multiplayer",
+  "term": "Cheat resistance"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Liveness"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Deadlock freedom"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Livelock"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Starvation"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Race conditions"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Linearizability"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Serializability"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Eventual consistency"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Idempotency"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Atomicity"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Determinism"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Fixed timestep"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Floating-point determinism"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Large-world coordinates / origin rebasing"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Invariants"
+ },
+ {
+  "section": "Systems correctness",
+  "term": "Vacuously true"
+ },
+ {
+  "section": "Testing",
+  "term": "Fuzzing"
+ },
+ {
+  "section": "Testing",
+  "term": "Property-based testing"
+ },
+ {
+  "section": "Testing",
+  "term": "Golden / snapshot tests"
+ },
+ {
+  "section": "Testing",
+  "term": "Regression gates"
+ },
+ {
+  "section": "Performance",
+  "term": "Frame budget"
+ },
+ {
+  "section": "Performance",
+  "term": "Frame pacing"
+ },
+ {
+  "section": "Performance",
+  "term": "Percentile frame times (p99 / 1 % lows)"
+ },
+ {
+  "section": "Performance",
+  "term": "Hitches / stutter"
+ },
+ {
+  "section": "Performance",
+  "term": "CPU-bound vs GPU-bound"
+ },
+ {
+  "section": "Performance",
+  "term": "Bandwidth-bound / fill-rate-bound"
+ },
+ {
+  "section": "Performance",
+  "term": "Draw calls"
+ },
+ {
+  "section": "Performance",
+  "term": "State changes"
+ },
+ {
+  "section": "Performance",
+  "term": "Instancing / batching"
+ },
+ {
+  "section": "Performance",
+  "term": "GPU-driven rendering"
+ },
+ {
+  "section": "Performance",
+  "term": "Indirect draws"
+ },
+ {
+  "section": "Performance",
+  "term": "LOD (level of detail)"
+ },
+ {
+  "section": "Performance",
+  "term": "HLOD"
+ },
+ {
+  "section": "Performance",
+  "term": "Impostors"
+ },
+ {
+  "section": "Performance",
+  "term": "Culling (frustum, occlusion, distance, small-object)"
+ },
+ {
+  "section": "Performance",
+  "term": "Hierarchical Z-buffer (HZB)"
+ },
+ {
+  "section": "Performance",
+  "term": "Streaming"
+ },
+ {
+  "section": "Performance",
+  "term": "Asset compression (texture, mesh)"
+ },
+ {
+  "section": "Performance",
+  "term": "Shader precompilation / pipeline cache"
+ },
+ {
+  "section": "Performance",
+  "term": "Shader permutations"
+ },
+ {
+  "section": "Performance",
+  "term": "Register pressure / occupancy"
+ },
+ {
+  "section": "Performance",
+  "term": "Async compute"
+ },
+ {
+  "section": "Performance",
+  "term": "Time slicing / amortization"
+ },
+ {
+  "section": "Performance",
+  "term": "Job system / multithreading"
+ },
+ {
+  "section": "Performance",
+  "term": "Data-oriented design / cache locality"
+ },
+ {
+  "section": "Performance",
+  "term": "Memory pools / allocation-free frames"
+ },
+ {
+  "section": "Performance",
+  "term": "Dynamic resolution / upscaling"
+ },
+ {
+  "section": "Performance",
+  "term": "Variable rate shading (VRS)"
+ },
+ {
+  "section": "Performance",
+  "term": "Profiling / GPU timers"
+ },
+ {
+  "section": "Performance",
+  "term": "Overdraw"
+ },
+ {
+  "section": "Performance",
+  "term": "Thermal throttling"
+ },
+ {
+  "section": "Light",
+  "term": "PBR (physically based rendering)"
+ },
+ {
+  "section": "Light",
+  "term": "Linear colour space"
+ },
+ {
+  "section": "Light",
+  "term": "HDR rendering"
+ },
+ {
+  "section": "Light",
+  "term": "Global illumination (GI)"
+ },
+ {
+  "section": "Light",
+  "term": "Multi-bounce GI"
+ },
+ {
+  "section": "Light",
+  "term": "Path tracing"
+ },
+ {
+  "section": "Light",
+  "term": "Ray tracing (hardware ray queries)"
+ },
+ {
+  "section": "Light",
+  "term": "BVH / BLAS / TLAS"
+ },
+ {
+  "section": "Light",
+  "term": "Radiance cache / irradiance cache"
+ },
+ {
+  "section": "Light",
+  "term": "DDGI (dynamic diffuse GI probes)"
+ },
+ {
+  "section": "Light",
+  "term": "Surfels"
+ },
+ {
+  "section": "Light",
+  "term": "Voxel GI"
+ },
+ {
+  "section": "Light",
+  "term": "Screen-space GI (SSGI)"
+ },
+ {
+  "section": "Light",
+  "term": "ReSTIR (DI / GI)"
+ },
+ {
+  "section": "Light",
+  "term": "Importance sampling"
+ },
+ {
+  "section": "Light",
+  "term": "Next-event estimation"
+ },
+ {
+  "section": "Light",
+  "term": "Russian roulette"
+ },
+ {
+  "section": "Light",
+  "term": "Light probes / reflection probes"
+ },
+ {
+  "section": "Light",
+  "term": "Image-based lighting (IBL)"
+ },
+ {
+  "section": "Light",
+  "term": "Area lights"
+ },
+ {
+  "section": "Light",
+  "term": "Photometric lights / IES profiles"
+ },
+ {
+  "section": "Light",
+  "term": "Light clustering / tiled lighting"
+ },
+ {
+  "section": "Light",
+  "term": "Emissive surfaces"
+ },
+ {
+  "section": "Light",
+  "term": "Caustics"
+ },
+ {
+  "section": "Light",
+  "term": "Physically based sun and sky intensity"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Shadow maps"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Cascaded shadow maps"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Virtual shadow maps"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Ray-traced shadows"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "PCF / PCSS soft shadows"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Contact shadows"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Shadow bias / acne / peter-panning"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Ambient occlusion (SSAO / GTAO / RTAO)"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Specular occlusion"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Bent normals"
+ },
+ {
+  "section": "Shadows and darkness",
+  "term": "Capsule shadows (characters)"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "BRDF"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "GGX / microfacet model"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Multi-scatter / energy compensation"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Clear coat"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Sheen"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Anisotropy"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Subsurface scattering (SSS)"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Translucency / transmission"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Thin-film interference"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Fresnel"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Roughness / metalness workflow"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Normal mapping"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Parallax occlusion mapping (POM)"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Displacement / tessellation"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Detail maps"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Triplanar mapping"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Texture bombing / anti-tiling"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Decals"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Weathering / wear masks"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Wetness / puddles"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Snow / dust accumulation"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Texel density"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Virtual texturing"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Scanned / photogrammetry materials"
+ },
+ {
+  "section": "Materials and surfaces",
+  "term": "Material layering / blending"
+ },
+ {
+  "section": "Reflections",
+  "term": "Screen-space reflections (SSR)"
+ },
+ {
+  "section": "Reflections",
+  "term": "Ray-traced reflections"
+ },
+ {
+  "section": "Reflections",
+  "term": "Planar reflections"
+ },
+ {
+  "section": "Reflections",
+  "term": "Reflection probes / box projection"
+ },
+ {
+  "section": "Reflections",
+  "term": "Glossy reflections"
+ },
+ {
+  "section": "Reflections",
+  "term": "Hybrid reflections"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Physically based sky / atmospheric scattering"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Aerial perspective"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Volumetric fog / froxels"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "God rays / light shafts"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Volumetric clouds"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Participating media"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Height fog"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Rain / rain streaks / splashes"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "FFT ocean"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Foam / whitecaps"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Shoreline wetness"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Underwater scattering / absorption"
+ },
+ {
+  "section": "Sky, air and water",
+  "term": "Refraction"
+ },
+ {
+  "section": "Camera",
+  "term": "Tone mapping (ACES / AgX)"
+ },
+ {
+  "section": "Camera",
+  "term": "Exposure / eye adaptation"
+ },
+ {
+  "section": "Camera",
+  "term": "Colour grading / LUT"
+ },
+ {
+  "section": "Camera",
+  "term": "White balance"
+ },
+ {
+  "section": "Camera",
+  "term": "Physical camera (aperture, shutter, ISO)"
+ },
+ {
+  "section": "Camera",
+  "term": "Depth of field / bokeh"
+ },
+ {
+  "section": "Camera",
+  "term": "Motion blur"
+ },
+ {
+  "section": "Camera",
+  "term": "Bloom / glare"
+ },
+ {
+  "section": "Camera",
+  "term": "Lens flare"
+ },
+ {
+  "section": "Camera",
+  "term": "Chromatic aberration"
+ },
+ {
+  "section": "Camera",
+  "term": "Vignetting"
+ },
+ {
+  "section": "Camera",
+  "term": "Film grain / sensor noise"
+ },
+ {
+  "section": "Camera",
+  "term": "Lens distortion"
+ },
+ {
+  "section": "Camera",
+  "term": "Halation"
+ },
+ {
+  "section": "Camera",
+  "term": "Image stability"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "TAA (temporal anti-aliasing)"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "TAAU / temporal upscaling"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "MSAA / FXAA / SMAA"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Ghosting"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Disocclusion"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Motion vectors"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Denoising (SVGF / a-trous)"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Specular aliasing"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Mip mapping"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Anisotropic filtering"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Temporal stability / flicker"
+ },
+ {
+  "section": "Anti-aliasing and temporal",
+  "term": "Blue noise / dithering"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Virtualized geometry / meshlets"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Mesh shaders"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Alpha to coverage"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Alpha testing vs alpha blending"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Order-independent transparency"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Hair and fur strands"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Cloth simulation"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Skinning / blend shapes"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Silhouette detail"
+ },
+ {
+  "section": "Geometry and detail",
+  "term": "Bevelled edges / edge wear"
+ },
+ {
+  "section": "Nature",
+  "term": "Foliage translucency"
+ },
+ {
+  "section": "Nature",
+  "term": "Wind animation (trunk, branch, leaf)"
+ },
+ {
+  "section": "Nature",
+  "term": "Grass blades"
+ },
+ {
+  "section": "Nature",
+  "term": "Procedural scattering"
+ },
+ {
+  "section": "Nature",
+  "term": "Biome / ecotope rules"
+ },
+ {
+  "section": "Nature",
+  "term": "Tree growth models (space colonization, L-systems)"
+ },
+ {
+  "section": "Nature",
+  "term": "Leaf litter"
+ },
+ {
+  "section": "Nature",
+  "term": "Terrain blending"
+ },
+ {
+  "section": "Nature",
+  "term": "Erosion / hydrology"
+ },
+ {
+  "section": "Audio",
+  "term": "Spatial audio / HRTF"
+ },
+ {
+  "section": "Audio",
+  "term": "Occlusion / obstruction"
+ },
+ {
+  "section": "Audio",
+  "term": "Reverb zones / convolution reverb"
+ },
+ {
+  "section": "Audio",
+  "term": "Doppler effect"
+ },
+ {
+  "section": "Audio",
+  "term": "Ambience beds"
+ },
+ {
+  "section": "Audio",
+  "term": "Randomized variation (pitch, volume)"
+ },
+ {
+  "section": "Audio",
+  "term": "Audio LOD"
+ },
+ {
+  "section": "Audio",
+  "term": "Adaptive / dynamic music"
+ },
+ {
+  "section": "Audio",
+  "term": "Sound priority / voice limiting"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Kill switches / feature flags"
+ },
+ {
+  "section": "Production and quality",
+  "term": "A/B captures"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Blind review"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Reference matching (photo targets)"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Look development"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Telemetry / heatmaps"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Playtesting"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Crash reporting"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Bisecting regressions"
+ },
+ {
+  "section": "Production and quality",
+  "term": "Visual regression testing"
+ }
+]

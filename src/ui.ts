@@ -21,6 +21,7 @@ import qrcode from "qrcode-generator";
 
 const CSS = `
 .ui { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; color: #5a2a4a; -webkit-user-select: none; user-select: none; }
+.frame-hud { position: fixed; left: 6px; top: calc(env(safe-area-inset-top) + 6px); z-index: 99; font: 11px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 6px; pointer-events: none; }
 .ui button { pointer-events: auto; font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ui .layer { position: absolute; inset: 0; display: none; isolation: isolate; } /* keeps a layer's z-indexes (the shelf tab) under the Book and other overlays */
 .ui .layer.on { display: block; }

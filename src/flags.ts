@@ -1,0 +1,65 @@
+// Kill switches. Every new feel, look or system feature is named here with its default, so any one of them can be
+// turned off without a new build: add `?flags=hitstop:off,trail:on` to the address (or set the same text in
+// localStorage under "squishy-flags"). Unknown names are ignored. Tests read the same table.
+
+export const FLAG_DEFAULTS = {
+  /** A tiny freeze (a few frames) when a squish pops back or a box bursts open. */
+  hitstop: true,
+  /** Camera shake driven by a decaying trauma value. */
+  trauma: true,
+  /** Remember a tap that lands a moment too early (during a fly-in or a pop) and play it once it can. */
+  inputBuffer: true,
+  /** A finger that lands just outside a squishy still grabs it. */
+  touchMagnet: true,
+  /** Stacked sound + sparkle + haptic on every squish, scaled by how hard it was. */
+  feedbackLayers: true,
+  /** Pitch and volume nudged on every sound so repeats never sound copied. */
+  soundVariation: true,
+  /** Frame time numbers on screen (for testing on a phone). */
+  frameHud: false,
+} as const;
+
+export type FlagName = keyof typeof FLAG_DEFAULTS;
+
+const KEY = "squishy-flags";
+
+/** Reads "a:off,b:on,c" (a bare name means on). */
+export function parseFlags(text: string | null | undefined): Partial<Record<FlagName, boolean>> {
+  const out: Partial<Record<FlagName, boolean>> = {};
+  if (!text) return out;
+  for (const raw of text.split(",")) {
+    const [name, val] = raw.trim().split(":");
+    if (!name || !(name in FLAG_DEFAULTS)) continue;
+    const v = (val ?? "on").toLowerCase();
+    out[name as FlagName] = !(v === "off" || v === "0" || v === "false");
+  }
+  return out;
+}
+
+function readOverrides(): Partial<Record<FlagName, boolean>> {
+  let stored: string | null = null;
+  let query: string | null = null;
+  try {
+    stored = localStorage.getItem(KEY);
+  } catch {
+    // no storage (private mode): defaults only
+  }
+  try {
+    query = new URLSearchParams(location.search).get("flags");
+  } catch {
+    // no location (tests)
+  }
+  return { ...parseFlags(stored), ...parseFlags(query) };
+}
+
+let current: Record<FlagName, boolean> | null = null;
+
+export function flag(name: FlagName): boolean {
+  if (!current) current = { ...FLAG_DEFAULTS, ...readOverrides() };
+  return current[name];
+}
+
+/** Test hook: set flags directly (null goes back to defaults + overrides). */
+export function setFlagsForTest(values: Partial<Record<FlagName, boolean>> | null): void {
+  current = values ? { ...FLAG_DEFAULTS, ...values } : null;
+}

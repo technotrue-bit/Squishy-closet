@@ -1,0 +1,41 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { FLAG_DEFAULTS, flag, parseFlags, setFlagsForTest } from "./flags";
+import { FrameStats } from "./frameStats";
+
+afterEach(() => setFlagsForTest(null));
+
+describe("kill switches", () => {
+  it("reads on, off and bare names, and ignores names it doesn't know", () => {
+    expect(parseFlags("hitstop:off,trauma, frameHud:on,nope:off")).toEqual({ hitstop: false, trauma: true, frameHud: true });
+    expect(parseFlags("")).toEqual({});
+    expect(parseFlags(null)).toEqual({});
+  });
+
+  it("falls back to the defaults", () => {
+    setFlagsForTest({ hitstop: false });
+    expect(flag("hitstop")).toBe(false);
+    expect(flag("trauma")).toBe(FLAG_DEFAULTS.trauma);
+  });
+});
+
+describe("frame stats", () => {
+  it("gives the median, p99, 1% low and hitches", () => {
+    const f = new FrameStats(1000, 1000 / 60);
+    for (let i = 0; i < 990; i++) f.add(16);
+    for (let i = 0; i < 10; i++) f.add(50);
+    const r = f.report();
+    expect(r.frames).toBe(1000);
+    expect(r.p50).toBe(16);
+    expect(r.p99).toBe(50);
+    expect(r.low1).toBe(20);
+    expect(r.hitches).toBe(10);
+  });
+
+  it("skips pauses and keeps only the newest frames", () => {
+    const f = new FrameStats(4);
+    f.add(5000);
+    f.add(0);
+    for (const ms of [40, 40, 10, 10, 10, 10]) f.add(ms);
+    expect(f.report()).toMatchObject({ frames: 4, max: 10, hitches: 0 });
+  });
+});

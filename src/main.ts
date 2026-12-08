@@ -15,6 +15,8 @@ import { buildStage, BASKET_FLOOR, BASKET_WALL, canvasTex, LID_CLOSED, LID_REST 
 import { buildIsland, islandCast } from "./island";
 import { isPoster, posterSave } from "./poster";
 import { Effects } from "./fx";
+import { FrameStats } from "./frameStats";
+import { flag } from "./flags";
 import { Ui, type HandMove, type Screen, type ShelfState, type UiHandlers } from "./ui";
 import { Thumbs } from "./thumbs";
 import { CATALOG, defById, type SquishyDef } from "./catalog";
@@ -119,8 +121,10 @@ let trayT = trayK;
 let keepAsked = false;
 /** Set once the game is up, so finished sets in the Book are checked on every save from then on. */
 let setsReady = false;
+/** Set while a moved-in collection is saved and the page restarts, so play in that moment can't write over it. */
+let movingIn = false;
 const persist = () => {
-  if (poster) return;
+  if (poster || movingIn) return;
   storeSave(save);
   if (setsReady) checkSets();
   // Once there is something to lose, ask the browser to keep it.
@@ -1643,7 +1647,9 @@ const dirAt = (x: number, y: number) => {
 const playing = () => screen === "closet" && !ui.busy;
 
 const gestures = new Gestures((e: GestureEvent) => {
-  if (!playing()) return;
+  // A press or hug that started before a card opened must still end, or the squishy stays squashed (and hug hearts keep
+  // coming) behind the card.
+  if (!playing() && e.type !== "pressEnd" && e.type !== "hugEnd") return;
   switch (e.type) {
     case "look": {
       const c = squishy.group.position.clone();
@@ -2004,10 +2010,21 @@ function stepGrowClock(dt: number): void {
 
 let glimmerAt = 0;
 let last = performance.now();
+/** Frame times for the benchmark and the on-screen numbers (?flags=frameHud). */
+const frames = new FrameStats();
+(window as unknown as { __frames: FrameStats }).__frames = frames;
+const frameHud = flag("frameHud") ? document.body.appendChild(Object.assign(document.createElement("div"), { className: "frame-hud" })) : null;
+let hudAt = 0;
 let hugHearts = 0;
 function frame(): void {
   const t = performance.now();
   stepPace(t - last);
+  frames.add(t - last);
+  if (frameHud && t > hudAt) {
+    hudAt = t + 500;
+    const r = frames.report();
+    frameHud.textContent = `p50 ${r.p50} p99 ${r.p99} 1%low ${r.low1}fps dpr ${dpr}`;
+  }
   const dt = Math.min(1 / 20, (t - last) / 1000);
   last = t;
   const now = t / 1000;
@@ -2132,6 +2149,7 @@ requestAnimationFrame(frame);
 /** Adds the other phone's collection to this one, then starts again so every screen shows it. */
 function bringIn(other: Save): void {
   const { save: both, added } = combineSaves(save, other);
+  movingIn = true;
   storeSave(both);
   keepStorage();
   ui.toast(added ? `${added} new ${added === 1 ? "squishy" : "squishies"}!` : "All here!", 1400);
