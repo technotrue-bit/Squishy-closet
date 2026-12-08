@@ -103,7 +103,7 @@ care, babies raised over a week, seasonal events.
 | Skeleton screens / placeholders | PARTIAL | ui.ts:71 fixed 72 px thumb slots; empty img until rendered | Soft silhouette in empty slots. |
 | Instant feedback | HAVE | dent same frame; touches while dizzy or flying home now giggle and buzz at once (squishy.ts earlyTap) | none |
 | Debounce / throttle | HAVE | gestures.ts:103 tickle 450 ms; squishy.ts:777 purr; ui.ts:903-911 | Debounce hop requests (jump buffering bug). |
-| Prefetching | PARTIAL | placeScenes.ts:1457-1471 lazy build+cache; thumbs.ts queue | Prebuild the likely next place when idle. |
+| Prefetching | HAVE | main.ts stepPrewarm builds each open place ahead of the first visit (placeScenes.ts placeBuilt); thumbs.ts queue | none |
 | Loading masking | PARTIAL | index.html loading bun + loading.ts fade; place swap is instant (main.ts goPlace) | A puff wipe covering a first-visit build. |
 
 ## Interface
@@ -192,7 +192,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Hitches / stutter | PARTIAL | frameStats.ts hitch count; thumbs.ts:79-87 spreads work; no shader prewarm | Prewarm shaders; 1 thumbnail per frame. |
 | CPU-bound vs GPU-bound | PARTIAL | bug fixed: stepPace no longer drops resolution for iOS Low Power Mode's steady 30 fps cap (main.ts stepPace uses frameStats p50/p95); no GPU timers on iOS WebKit | CPU section timings. |
 | Bandwidth-bound / fill-rate-bound | PARTIAL | adaptive DPR; MSAA at DPR 2 (main.ts:91-95) | Cap DPR ~1.5 on 3x phones. |
-| Draw calls | MISSING | renderer.info never read; ~216 meshes in placeScenes.ts | Log calls/triangles per place. |
+| Draw calls | PARTIAL | now measured: ?flags=frameHud shows renderer.info calls, triangles and programs (main.ts); not yet reduced (~216 meshes in placeScenes.ts) | Merge static props per material (plan W2). |
 | State changes | PARTIAL | materials shared via once() (autumn.ts:322); many one-off materials | Share materials per colour. |
 | Instancing / batching | HAVE | InstancedMesh autumn.ts:180,362,624,1184; halloween.ts:406,447,581 | Instance bath suds (bath.ts:324-329). |
 | GPU-driven rendering | N/A | WebGL2 has no compute or indirect | Substitute: CPU instancing, merged geometry. |
@@ -202,9 +202,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Impostors | MISSING | thumbs.ts renders offscreen already | Sprite cards for far crowds. |
 | Culling (frustum, occlusion, distance, small-object) | PARTIAL | three.js frustum culling; autumn.ts:181,1188 turn it off; far plane 60 | Hide props beyond fog end. |
 | Hierarchical Z-buffer (HZB) | N/A | needs compute and depth pyramids; scenes are tiny | none |
-| Streaming | PARTIAL | places built on first visit, cached (placeScenes.ts:1455-1457) | Idle prebuild of the next place. |
+| Streaming | HAVE | places are built in quiet moments one every 1.5 s and cached (main.ts stepPrewarm, placeScenes.ts:1455) | none |
 | Asset compression (texture, mesh) | N/A | all textures drawn on canvas at runtime; no files to compress | Watch memory: 1024x512 face per squishy (face.ts:21). |
-| Shader precompilation / pipeline cache | MISSING | no compile/compileAsync; second GL context in thumbs.ts:25 recompiles | compileAsync behind the loading screen. |
+| Shader precompilation / pipeline cache | HAVE | main.ts stepPrewarm: in quiet moments builds the next unbuilt place and renderer.compileAsync's it; scripts/firstvisit.mjs: programs compiled during first visits 5 → 1; flag prewarm | Prewarm squishy finishes too. |
 | Shader permutations | PARTIAL | many MeshPhysical combos; glitter cache key (squishy.ts:1468) | A few material templates. |
 | Register pressure / occupancy | N/A | no GPU profiler on iOS WebKit | Cheaper material for far squishies instead. |
 | Async compute | N/A | not in WebGL2 | none |
@@ -214,7 +214,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Memory pools / allocation-free frames | PARTIAL | bug fixed: Puffs now dispose their materials (placeScenes.ts Puffs.update); frameStats ring is alloc-free; fx.ts:241-262 still makes a sprite+material per particle | Pool fx sprites. |
 | Dynamic resolution / upscaling | HAVE | main.ts stepPace steps DPR | Fix the Low Power misread. |
 | Variable rate shading (VRS) | N/A | not in WebGL2 | Substitute: lower DPR. |
-| Profiling / GPU timers | PARTIAL | frameStats HUD (?flags=frameHud) this branch; no GPU timers (unavailable on iOS WebKit) | Add renderer.info to the HUD. |
+| Profiling / GPU timers | PARTIAL | frameHud shows p50/p99/1% low, DPR, draw calls, triangles and shader programs; no GPU timers (not on iOS WebKit) | CPU section timings. |
 | Overdraw | PARTIAL | many transparent layers: halos, face patch, bubbles, fx | Count layers in bath and Halloween. |
 | Thermal throttling | MISSING | no soak test | 20-minute iPhone soak with frameHud logging. |
 
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 104 |
-| PARTIAL | 63 |
-| MISSING | 40 |
+| HAVE (of which 0 behind a switch that is off) | 107 |
+| PARTIAL | 62 |
+| MISSING | 38 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -434,12 +434,12 @@ Bugs found while auditing: 1.
 |---|---|---|---|---|
 | Game feel | 24 | 1 | 0 | 12 |
 | Fun and motivation | 19 | 9 | 1 | 3 |
-| Responsiveness | 5 | 3 | 0 | 1 |
+| Responsiveness | 6 | 2 | 0 | 1 |
 | Interface | 11 | 6 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
 | Systems correctness | 7 | 3 | 0 | 6 |
 | Testing | 3 | 1 | 0 | 0 |
-| Performance | 4 | 13 | 7 | 7 |
+| Performance | 6 | 13 | 5 | 7 |
 | Light | 2 | 4 | 5 | 14 |
 | Shadows and darkness | 0 | 2 | 4 | 5 |
 | Materials and surfaces | 9 | 3 | 6 | 7 |

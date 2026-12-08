@@ -29,6 +29,8 @@ export const FLAG_DEFAULTS = {
   softImage: true,
   /** A very soft darkening at the screen's corners, to draw the eye to the middle. */
   vignette: true,
+  /** Build and compile every place's shaders in quiet moments, so a first visit never stutters. */
+  prewarm: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

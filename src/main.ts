@@ -53,8 +53,8 @@ import { dirtOf, muddyWords } from "./dirt";
 import * as sfx from "./audio";
 import { BOTTOM_Y } from "./bao";
 import { fitCamera, flyBounds, swayCamera, groundView } from "./view";
-import { placeScene } from "./placeScenes";
-import { hatsEarned, placeById, type PlaceId } from "./places";
+import { placeBuilt, placeScene } from "./placeScenes";
+import { hatsEarned, PLACE_IDS, placeById, type PlaceId } from "./places";
 import { boxHat, hatById, spookyHat } from "./hats";
 import { claimSet, progressOf, SETS, setsToReward, type SetPresent } from "./sets";
 import { Crew } from "./friends";
@@ -2131,11 +2131,34 @@ function stepGrowClock(dt: number): void {
   }
 }
 
+/**
+ * Shader prewarm: in a quiet moment (title screen, or the closet with no finger down and nothing opening), build
+ * the next place not built yet and compile its shaders in the background, one place every 1.5 s. A first visit
+ * then swaps in a ready place instead of stalling on shader compiles.
+ */
+let warmAt = 2;
+let warming = false;
+function stepPrewarm(now: number): void {
+  if (!flag("prewarm") || warming || now < warmAt || fingers.size || reveal || ship) return;
+  const id = PLACE_IDS.find((p) => !placeBuilt(p) && placeOpen(p, hasFull(save.owned)));
+  if (!id) return;
+  warmAt = now + 1.5;
+  const p = placeScene(id);
+  softenImage(p.group);
+  warming = true;
+  renderer
+    .compileAsync(p.group, camera, stage.scene)
+    .catch((e: unknown) => noteError(`prewarm ${id}: ${String(e)}`))
+    .finally(() => (warming = false));
+}
+
 let glimmerAt = 0;
 let last = performance.now();
 /** Frame times for the benchmark and the on-screen numbers (?flags=frameHud). */
 const frames = new FrameStats();
 (window as unknown as { __frames: FrameStats }).__frames = frames;
+/** Compiled shader programs so far (for the prewarm check in scripts/firstvisit.mjs). */
+(window as unknown as { __programs: () => number }).__programs = () => renderer.info.programs?.length ?? 0;
 const frameHud = flag("frameHud") ? document.body.appendChild(Object.assign(document.createElement("div"), { className: "frame-hud" })) : null;
 let hudAt = 0;
 let hugHearts = 0;
@@ -2146,12 +2169,14 @@ function frame(): void {
   if (frameHud && t > hudAt) {
     hudAt = t + 500;
     const r = frames.report();
-    frameHud.textContent = `p50 ${r.p50} p99 ${r.p99} 1%low ${r.low1}fps dpr ${dpr}`;
+    const ri = renderer.info.render;
+    frameHud.textContent = `p50 ${r.p50} p99 ${r.p99} 1%low ${r.low1}fps dpr ${dpr} · calls ${ri.calls} tris ${(ri.triangles / 1000).toFixed(0)}k · progs ${renderer.info.programs?.length ?? 0}`;
   }
   const dt = Math.min(1 / 20, (t - last) / 1000);
   last = t;
   const now = t / 1000;
   thumbs.step();
+  stepPrewarm(now);
   if (screen === "title") {
     island.update(dt, now);
     renderer.render(island.scene, island.camera);

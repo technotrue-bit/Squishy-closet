@@ -1455,6 +1455,8 @@ export function homeBoxSolids(at: THREE.Vector3, yaw: number): Solid[] {
 
 /** Places are built the first time you go there, then kept. */
 const cache = new Map<PlaceId, PlaceScene>();
+/** True once a place has been built (so a quiet moment can build the next one ahead of time). */
+export const placeBuilt = (id: PlaceId): boolean => cache.has(id);
 export function placeScene(id: PlaceId): PlaceScene {
   let p = cache.get(id);
   if (!p) {

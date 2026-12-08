@@ -4,3 +4,4 @@ dist
 .DS_Store
 bench/metrics.json
 bench/shots/
+bench/firstvisit.json
