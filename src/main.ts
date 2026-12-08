@@ -737,6 +737,7 @@ function goPlace(id: PlaceId, quiet = false): void {
   visitors.setPlace(p);
   nursery.setPlace();
   ui.setJobs(save.jobs[id] ?? 0);
+  ui.setPlace(id);
   sfx.setAmbience(id);
   sfx.setMusic(songNow());
   softenImage(stage.scene);

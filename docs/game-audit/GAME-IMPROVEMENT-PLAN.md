@@ -141,3 +141,4 @@ Device checks (W4, haptic feel, frameHud numbers) need a real iPhone and are the
 4. **Music.** Is procedural music-box music on by default, or opt-in?
 5. **Photo mode.** Save-only, or also a share sheet behind a parent gate?
 6. **Shadow maps.** After W2/W3, is a single hero shadow map worth its cost on older iPhones, or stay with blobs?
+7. **Island map.** The title island names eight landmarks (Steamer Bay, Spooky Hollow, Candy Cove…), but the game has five places (tea table, beach, boat, living room, city). Which landmark should take you to which place, or should the island be redrawn around the five places?

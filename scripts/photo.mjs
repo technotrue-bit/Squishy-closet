@@ -20,7 +20,7 @@ await new Promise((ok, fail) => {
 });
 
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const page = await browser.newPage({ viewport: { width: Number(process.env.W ?? 390), height: 844 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 300)));
@@ -39,6 +39,11 @@ await page.waitForSelector(".photo-view img", { timeout: 10000 });
 const size = await page.evaluate(() => document.querySelector(".photo-view img").src.length);
 await page.waitForTimeout(600);
 await page.screenshot({ path: "bench/shots/photo.png" });
+await page.evaluate(() => document.querySelector(".photo-view .close").click());
+await page.waitForTimeout(300);
+await page.screenshot({ path: "bench/shots/closet.png" });
+await page.evaluate(() => document.querySelector(".photo-btn").click());
+await page.waitForSelector(".photo-view img");
 await page.evaluate(() => document.querySelector(".photo-view .close").click());
 const gone = await page.evaluate(() => !document.querySelector(".photo-view"));
 console.log(JSON.stringify({ photoBytes: size, closed: gone, errors }));

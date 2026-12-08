@@ -119,8 +119,8 @@ care, babies raised over a week, seasonal events.
 | Recognition over recall | PARTIAL | tickle/flick/hug shown only in the tutorial (main.ts:138-144) | "Ways to play" picture card. |
 | Consistency / standards | PARTIAL | close top-right in sheets (ui.ts:355,993) but top-left back + Done in the Book (ui.ts:235) | One close placement. |
 | Mental model | HAVE | ui.ts:576 heart bar ends in a gift | none |
-| Wayfinding | PARTIAL | place name is a 1.4 s toast (main.ts goPlace); Places sheet marks current | Small persistent place badge. |
-| Minimap / compass | PARTIAL | maps to the island map: island.ts:97 shows places, travel only via list (ui.ts:1042) | Island as the place picker. |
+| Wayfinding | HAVE | a place badge is always on the closet screen with the place's picture and name, and opens the Places sheet (ui.ts .here, setPlace; main.ts goPlace); wraps clear of the corner buttons on narrow phones (checked at 360 and 390 px) | none |
+| Minimap / compass | PARTIAL | maps to the island map: island.ts:97 names 8 landmarks on the title screen, but they are not the game's 5 places, so they don't travel yet; the place badge now shows where you are (ui.ts .here) | Owner decision: which island landmark goes to which place. |
 | Waypoints / markers | HAVE | maps to the hint hand: ui.ts:1746; main.ts:1925-1947 | none |
 | Contextual prompts | HAVE | main.ts baby "Tap it" toast; hand over Open | Pair toasts with icons/sound for pre-readers. |
 | Focus states / controller navigation | PARTIAL | real buttons, some aria-labels (ui.ts:589,653,993); Escape only; no focus-visible | Focus rings, VoiceOver labels on nav and shelf. |
@@ -422,8 +422,8 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 115 |
-| PARTIAL | 58 |
+| HAVE (of which 0 behind a switch that is off) | 116 |
+| PARTIAL | 57 |
 | MISSING | 34 |
 | N/A for this game | 101 |
 | **total** | **308** |
@@ -435,7 +435,7 @@ Bugs found while auditing: 1.
 | Game feel | 24 | 1 | 0 | 12 |
 | Fun and motivation | 21 | 8 | 0 | 3 |
 | Responsiveness | 6 | 2 | 0 | 1 |
-| Interface | 11 | 6 | 1 | 0 |
+| Interface | 12 | 5 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
 | Systems correctness | 7 | 3 | 0 | 6 |
 | Testing | 3 | 1 | 0 | 0 |
