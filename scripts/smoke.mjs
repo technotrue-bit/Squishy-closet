@@ -20,13 +20,15 @@ await new Promise((ok, fail) => {
   setTimeout(() => fail(new Error("preview did not start")), 20000);
 });
 
-const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off";
+const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off,wet:off,pools:off,spatial:off,prewarm:off";
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = false;
 for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"]]) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: false, reducedMotion: name === "calm" ? "reduce" : "no-preference" });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  // A shader that fails to compile only shows up as a console error, so those count too.
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 300)));
   await page.goto(`http://localhost:${PORT}/?poster${flags ? `&flags=${flags}` : ""}`);
   await page.waitForFunction(() => window.__frames && window.__frames.report().frames > 20, null, { timeout: 90000 });
   const cx = 195;

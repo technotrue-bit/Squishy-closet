@@ -66,6 +66,8 @@ const CSS = `
 .ui .closet.tray-down .tray-tab .dot.on { display: block; animation: bob 1.2s ease-in-out infinite; }
 .ui .closet.still .tray, .ui .closet.still .tray-tab, .ui .closet.still .tray-tab svg, .ui .closet.still .float-btn { transition: none; }
 @media (prefers-reduced-motion: reduce) { .ui .tray, .ui .tray-tab, .ui .tray-tab svg, .ui .float-btn { transition: none; } }
+/* Reduced motion: every bob, wiggle and bounce in the interface plays once and short (or not at all). */
+@media (prefers-reduced-motion: reduce) { .ui *, .ui *::before, .ui *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 .ui .plank { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 84px); height: 12px; background: linear-gradient(180deg, #e8b98a, #c98d58); box-shadow: 0 4px 8px rgba(120,60,30,0.25); }
 .ui .shelf { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 94px); height: 86px; pointer-events: auto; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 0 10px; scrollbar-width: none; touch-action: pan-x; }
 .ui .shelf::-webkit-scrollbar { display: none; }

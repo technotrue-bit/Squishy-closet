@@ -31,6 +31,12 @@ export const FLAG_DEFAULTS = {
   vignette: true,
   /** Build and compile every place's shaders in quiet moments, so a first visit never stutters. */
   prewarm: true,
+  /** A squishy fresh from the bath looks wet and glossy for a little while, then dries. */
+  wet: true,
+  /** Reuse sparkle and heart sprites instead of making new ones (no garbage while playing). */
+  pools: true,
+  /** Friends and visitors are heard from the side of the screen they are on. */
+  spatial: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

@@ -4,6 +4,7 @@
 
 import * as THREE from "three";
 import type { Fx } from "./squishy";
+import { flag } from "./flags";
 
 function makeTexture(draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const cv = document.createElement("canvas");
@@ -226,6 +227,7 @@ export class Effects {
   readonly group = new THREE.Group();
   private mats = new Map<Fx, THREE.SpriteMaterial>();
   private live: Particle[] = [];
+  private pool: Partial<Record<Fx, THREE.Sprite[]>> = {};
 
   private mat(kind: Fx): THREE.SpriteMaterial {
     let m = this.mats.get(kind);
@@ -238,7 +240,10 @@ export class Effects {
 
   emit(kind: Fx, at: THREE.Vector3, count = 1): void {
     for (let i = 0; i < count; i++) {
-      const sprite = new THREE.Sprite(this.mat(kind).clone());
+      // Reuse a sprite of this kind when one is free; a new one (with its own material) otherwise.
+      const sprite = (flag("pools") && this.pool[kind]?.pop()) || new THREE.Sprite(this.mat(kind).clone());
+      (sprite.material as THREE.SpriteMaterial).opacity = 1;
+      (sprite.material as THREE.SpriteMaterial).rotation = 0;
       sprite.position.copy(at).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.2, (Math.random() - 0.5) * 0.3));
       sprite.renderOrder = 5;
       const vel =
@@ -324,7 +329,9 @@ export class Effects {
     const dead = this.live.filter((p) => p.age >= p.life);
     for (const p of dead) {
       this.group.remove(p.sprite);
-      (p.sprite.material as THREE.SpriteMaterial).dispose();
+      const free = (this.pool[p.kind] ??= []);
+      if (flag("pools") && free.length < 40) free.push(p.sprite);
+      else (p.sprite.material as THREE.SpriteMaterial).dispose();
     }
     if (dead.length) this.live = this.live.filter((p) => p.age < p.life);
   }

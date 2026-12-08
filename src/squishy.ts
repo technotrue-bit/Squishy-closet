@@ -340,6 +340,8 @@ export class Squishy {
     this.glow = f === "glow";
     this.material?.dispose();
     const m = new THREE.MeshPhysicalMaterial(base);
+    this.dry = { roughness: m.roughness, clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness };
+    this.wetK = 0;
     if (f === "glitter" || f === "gold") addGlitter(m, this.time, new THREE.Color(def.sparkle ?? "#ffffff"));
     this.material = m;
     this.mesh.material = m;
@@ -721,6 +723,19 @@ export class Squishy {
 
   touch(): void {
     if (this.interacted()) return;
+  }
+
+  private dry = { roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.25 };
+  private wetK = 0;
+  /** 0 dry .. 1 just out of the bath: smoother, glossier coat. Only touches uniforms, never recompiles. */
+  setWet(k: number): void {
+    const w = Math.round(Math.min(1, Math.max(0, k)) * 50) / 50;
+    if (w === this.wetK) return;
+    this.wetK = w;
+    const m = this.material;
+    m.roughness = this.dry.roughness * (1 - 0.55 * w);
+    m.clearcoat = this.dry.clearcoat + (1 - this.dry.clearcoat) * w;
+    m.clearcoatRoughness = this.dry.clearcoatRoughness * (1 - 0.7 * w);
   }
 
   /** A buzz for this touch from the haptics table, lighter for softer squishies (switch feedbackLayers). */
@@ -1534,6 +1549,9 @@ function addGlitter(m: THREE.MeshPhysicalMaterial, time: { value: number }, spar
           float h2 = fract(h * 91.7 + 0.13);
           vec2 f = fract(gp) - 0.5;
           float fleck = smoothstep(0.42, 0.0, length(f));
+          // When a fleck gets smaller than about a pixel (a squishy far away or small on screen) it fades out
+          // instead of shimmering from frame to frame.
+          fleck *= 1.0 - smoothstep(0.35, 0.9, length(fwidth(gp)));
           vec3 facet = normalize(normal + vec3(h - 0.5, h2 - 0.5, 0.0) * 1.2);
           float glint = pow(max(0.0, dot(facet, normalize(vec3(0.35, 0.55, 0.75)))), 14.0);
           float tw = 0.5 + 0.5 * sin(uTime * 0.9 + h * 40.0);

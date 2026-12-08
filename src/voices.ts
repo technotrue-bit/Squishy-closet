@@ -17,3 +17,11 @@ export function allowVoice(t: number, list: number[] = starts, max = VOICE_MAX):
 export function vary(x: number, r: number): number {
   return x * (1 + (r - 0.5) * 0.08);
 }
+
+/** Pan positions on each side of the middle (so a handful of panner nodes serve every sound). */
+export const PAN_STEPS = 4;
+/** A pan (-1..1) rounded to one of the steps, as -PAN_STEPS..PAN_STEPS. */
+export function panBucket(x: number): number {
+  const c = Math.max(-1, Math.min(1, Number.isFinite(x) ? x : 0));
+  return Math.round(c * PAN_STEPS);
+}

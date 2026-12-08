@@ -140,3 +140,14 @@ describe("haptics map", () => {
     expect(strokeTickDue(90)).toBe(true);
   });
 });
+
+describe("stereo position", () => {
+  it("rounds a screen position to a few pan steps and keeps the middle centred", async () => {
+    const { panBucket, PAN_STEPS } = await import("./voices");
+    expect(panBucket(0)).toBe(0);
+    expect(panBucket(0.04)).toBe(0);
+    expect(panBucket(1)).toBe(PAN_STEPS);
+    expect(panBucket(-3)).toBe(-PAN_STEPS);
+    expect(panBucket(NaN)).toBe(0);
+  });
+});

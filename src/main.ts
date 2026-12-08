@@ -1859,21 +1859,22 @@ canvas.addEventListener("pointerdown", (e) => {
     const n = magnet(e.clientX, e.clientY, () => nursery.hit(ray));
     if (n) {
       if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
+      const side = (e.clientX / window.innerWidth) * 2 - 1;
       if (n.kind === "sleeper") void foundBaby();
-      else tapBaby(n.key);
+      else sfx.heardAt(side, () => tapBaby(n.key));
       return;
     }
     const f = magnet(e.clientX, e.clientY, () => crew.hit(ray));
     if (f) {
       if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       const h = ray.intersectObject(f.sq.mesh, false)[0];
-      crew.tap(f, h?.point ?? f.sq.topPoint());
+      sfx.heardAt((e.clientX / window.innerWidth) * 2 - 1, () => crew.tap(f, h?.point ?? f.sq.topPoint()));
       return;
     }
     const v = visitors.hit(ray);
     if (v) {
       if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
-      visitors.tap(v);
+      sfx.heardAt((e.clientX / window.innerWidth) * 2 - 1, () => visitors.tap(v));
       return;
     }
     // Halloween decorations play back: ghosts say boo, jack-o'-lanterns hop. In autumn leaves fly and pumpkins hop.
@@ -2231,6 +2232,8 @@ function frame(): void {
   stepHints();
   wakeFree();
   // Glitter and gold squishies give off the odd soft glimmer, and so does one fresh from the bath.
+  // Fresh from the bath: glossy and wet, drying over the first 20 seconds.
+  if (flag("wet")) squishy.setWet(screen === "bath" ? 1 : Math.min(1, Math.max(0, (freshUntil - 20 - now) / 20)));
   if (screen === "closet" && squishy.group.visible && (squishy.def.finish === "glitter" || squishy.def.finish === "gold" || now < freshUntil) && now > glimmerAt) {
     glimmerAt = now + 1.2 + Math.random() * 1.6;
     fx.emit("glimmer", squishy.topPoint(), 1);

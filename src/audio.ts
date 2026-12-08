@@ -4,7 +4,7 @@
 
 import { haptic, inApp } from "./native";
 import { flag } from "./flags";
-import { allowVoice, vary } from "./voices";
+import { allowVoice, panBucket, PAN_STEPS, vary } from "./voices";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -51,6 +51,32 @@ function ready(): AudioContext | null {
   // A flurry of taps drops the extra sounds instead of piling them up (voices.ts).
   if (flag("voiceLimit") && !allowVoice(ctx.currentTime)) return null;
   return ctx;
+}
+
+// ---- where a sound comes from -------------------------------------------
+let pan = 0;
+const panners: StereoPannerNode[] = [];
+/** The node a sound plays into: the master, or a panner left or right of it while heardAt() is playing one. */
+function out(): AudioNode {
+  const b = panBucket(pan);
+  if (!ctx || !master || b === 0 || typeof ctx.createStereoPanner !== "function") return master!;
+  const i = b + PAN_STEPS;
+  if (!panners[i]) {
+    panners[i] = ctx.createStereoPanner();
+    panners[i].pan.value = b / PAN_STEPS;
+    panners[i].connect(master);
+  }
+  return panners[i];
+}
+
+/** Plays the sounds made inside `play` from screen position `x` (-1 left edge .. 1 right edge), gently. */
+export function heardAt(x: number, play: () => void): void {
+  pan = flag("spatial") ? x * 0.6 : 0;
+  try {
+    play();
+  } finally {
+    pan = 0;
+  }
 }
 
 /** A small nudge to pitch so a repeated sound never sounds copied. */
@@ -157,14 +183,14 @@ export function squeak(pitch = 1, length = 0.16, loud = 0.35): void {
   bp.Q.value = 1.6;
   const g = c.createGain();
   env(g, t, loud, 0.012, length * 0.5, length * 0.6);
-  o.connect(bp).connect(g).connect(master);
+  o.connect(bp).connect(g).connect(out());
   const o2 = c.createOscillator();
   o2.type = "sine";
   o2.frequency.setValueAtTime(f0 * 1.6, t);
   o2.frequency.exponentialRampToValueAtTime(f0 * 2.1, t + length * 0.5);
   const g2 = c.createGain();
   env(g2, t, loud * 0.35, 0.01, length * 0.3, length * 0.5);
-  o2.connect(g2).connect(master);
+  o2.connect(g2).connect(out());
   for (const n of [o, vib, o2]) {
     n.start(t);
     n.stop(t + length * 1.4);
@@ -185,7 +211,7 @@ export function sigh(pitch = 1): void {
   lp.Q.value = 3;
   const g = c.createGain();
   env(g, t, 0.12, 0.08, 0.3, 0.45);
-  s.connect(lp).connect(g).connect(master);
+  s.connect(lp).connect(g).connect(out());
   s.start(t);
   s.stop(t + 1);
 }
@@ -207,7 +233,7 @@ export function boing(pitch = 1): void {
   lfo.connect(lg).connect(o.frequency);
   const g = c.createGain();
   env(g, t, 0.32, 0.01, 0.05, 0.3);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out());
   for (const n of [o, lfo]) {
     n.start(t);
     n.stop(t + 0.42);
@@ -224,7 +250,7 @@ export function thud(strength = 1): void {
   o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
   const g = c.createGain();
   env(g, t, Math.min(0.5, 0.15 + strength * 0.2), 0.005, 0.02, 0.2);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out());
   o.start(t);
   o.stop(t + 0.3);
 }
@@ -249,7 +275,7 @@ export function purr(seconds = 0.6): void {
   lfo.connect(lfoG).connect(am.gain);
   const g = c.createGain();
   env(g, t, 0.28, 0.08, seconds * 0.6, seconds * 0.4);
-  s.connect(lp).connect(am).connect(g).connect(master);
+  s.connect(lp).connect(am).connect(g).connect(out());
   s.start(t);
   lfo.start(t);
   s.stop(t + seconds + 0.1);
@@ -284,7 +310,7 @@ export function whoosh(): void {
   bp.frequency.exponentialRampToValueAtTime(2200, t + 0.25);
   const g = c.createGain();
   env(g, t, 0.18, 0.04, 0.08, 0.2);
-  s.connect(bp).connect(g).connect(master);
+  s.connect(bp).connect(g).connect(out());
   s.start(t);
   s.stop(t + 0.4);
 }
@@ -303,7 +329,7 @@ export function yawn(pitch = 1): void {
   lp.frequency.value = 1400;
   const g = c.createGain();
   env(g, t, 0.16, 0.1, 0.5, 0.4);
-  o.connect(lp).connect(g).connect(master);
+  o.connect(lp).connect(g).connect(out());
   o.start(t);
   o.stop(t + 1.1);
 }
@@ -327,7 +353,7 @@ export function chime(big = false): void {
     env(g, st, 0.16, 0.005, 0.03, big ? 0.7 : 0.4);
     const g2 = c.createGain();
     g2.gain.value = 0.25;
-    o.connect(g).connect(master!);
+    o.connect(g).connect(out());
     o2.connect(g2).connect(g);
     o.start(st);
     o2.start(st);
@@ -347,7 +373,7 @@ export function pop(): void {
   o.frequency.exponentialRampToValueAtTime(240 * k, t + 0.07);
   const g = c.createGain();
   env(g, t, 0.3, 0.003, 0.01, 0.08);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out());
   o.start(t);
   o.stop(t + 0.12);
 }
@@ -367,7 +393,7 @@ function wash(from: number, to: number, seconds: number, loud: number, q = 1): v
   bp.frequency.exponentialRampToValueAtTime(to, t + seconds);
   const g = c.createGain();
   env(g, t, loud, Math.min(0.08, seconds * 0.2), seconds * 0.5, seconds * 0.4);
-  s.connect(bp).connect(g).connect(master);
+  s.connect(bp).connect(g).connect(out());
   s.start(t);
   s.stop(t + seconds + 0.1);
 }
@@ -403,7 +429,7 @@ export function drain(): void {
   lfo.connect(lg).connect(o.frequency);
   const g = c.createGain();
   env(g, t, 0.18, 0.05, 0.9, 0.5);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out());
   for (const n of [o, lfo]) {
     n.start(t);
     n.stop(t + 1.6);
@@ -435,7 +461,7 @@ export function boo(pitch = 1): void {
   env(g, t, 0.2, 0.12, 0.45, 0.4);
   const g2 = c.createGain();
   g2.gain.value = 0.15;
-  o.connect(g).connect(master);
+  o.connect(g).connect(out());
   o2.connect(g2).connect(g);
   for (const n of [o, vib, o2]) {
     n.start(t);

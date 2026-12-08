@@ -126,7 +126,7 @@ care, babies raised over a week, seasonal events.
 | Focus states / controller navigation | PARTIAL | real buttons, some aria-labels (ui.ts:589,653,993); Escape only; no focus-visible | Focus rings, VoiceOver labels on nav and shelf. |
 | Readable text at distance (legibility) | HAVE | maps to phone text size: hint 21 px, toast 17 px (ui.ts:163,314); a few 11-12 px (ui.ts:74,246,284) | Raise 11-12 px labels to 14 px. |
 | Safe area / overscan | HAVE | env(safe-area-inset-*) throughout ui.ts; viewport-fit=cover | none |
-| Accessibility | PARTIAL | reduced motion now covers camera sway, trauma shake and box shake (main.ts calmMotion) as well as the tray; CSS animations still ignore it; hug needs two fingers (gestures.ts:66); sound on/off only | CSS reduced motion; one-finger hug; volume. |
+| Accessibility | PARTIAL | reduced motion now covers every UI animation and transition (ui.ts @media), camera sway, trauma shake and box shake (main.ts calmMotion); hug still needs two fingers (gestures.ts:66); sound on/off only | One-finger hug; volume slider. |
 | Localization | MISSING | lang="en" (index.html:2); strings hard-coded in main.ts/ui.ts | String table, Spanish first. |
 
 ## Multiplayer
@@ -211,7 +211,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Time slicing / amortization | HAVE | thumbs 2/frame (thumbs.ts:79); face redraw on change (squishy.ts:1206); cheapSquash on friends | 1 thumbnail per frame. |
 | Job system / multithreading | MISSING | all deform on the main thread (squishy.ts:1360-1366) | Worker for friend deform, low priority. |
 | Data-oriented design / cache locality | PARTIAL | Float32Array grids, scratch vectors (squishy.ts:212-217,1388) | Fine. |
-| Memory pools / allocation-free frames | PARTIAL | bug fixed: Puffs now dispose their materials (placeScenes.ts Puffs.update); frameStats ring is alloc-free; fx.ts:241-262 still makes a sprite+material per particle | Pool fx sprites. |
+| Memory pools / allocation-free frames | PARTIAL | fx.ts sprites (with their materials) now pooled per kind, up to 40 (flag pools); Puffs dispose materials; frameStats ring alloc-free; fx.ts still makes a velocity Vector3 per particle | Pool velocities too; heap snapshot check. |
 | Dynamic resolution / upscaling | HAVE | main.ts stepPace steps DPR | Fix the Low Power misread. |
 | Variable rate shading (VRS) | N/A | not in WebGL2 | Substitute: lower DPR. |
 | Profiling / GPU timers | PARTIAL | frameHud shows p50/p99/1% low, DPR, draw calls, triangles and shader programs; no GPU timers (not on iOS WebKit) | CPU section timings. |
@@ -287,7 +287,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Texture bombing / anti-tiling | MISSING | 256 px water tile repeats across the sea (placeScenes.ts:300-321) | Two blended scroll offsets. |
 | Decals | HAVE | face patch with polygonOffset (squishy.ts:229-243); mud bits (squishy.ts:394) | Keep. |
 | Weathering / wear masks | PARTIAL | gameplay mud (dirt.ts) | none |
-| Wetness / puddles | MISSING | only a glimmer after the bath (main.ts frame) | Lower roughness, more clearcoat briefly after a bath. |
+| Wetness / puddles | HAVE | squishy.ts setWet: smoother roughness and fuller clearcoat in the bath and for 20 s after, drying out (uniforms only, no recompile); main.ts frame; flag wet | Wet footprints on the floor. |
 | Snow / dust accumulation | MISSING | none | Snow mask for a winter dress. |
 | Texel density | PARTIAL | face 1024x512 next to 256 textures | Halve faces on non-hero squishies. |
 | Virtual texturing | N/A | tiny texture set | none |
@@ -341,7 +341,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Film grain / sensor noise | N/A | clean toy look | none |
 | Lens distortion | N/A | clean stylised toy look | none |
 | Halation | N/A | clean stylised toy look | none |
-| Image stability | PARTIAL | MSAA on; glitter flecks have no distance fade | See specular aliasing. |
+| Image stability | HAVE | MSAA on; glitter flecks fade below pixel size (squishy.ts addGlitter) | none |
 
 ## Anti-aliasing and temporal
 
@@ -354,10 +354,10 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Disocclusion | N/A | no temporal AA | none |
 | Motion vectors | N/A | nothing temporal consumes them | none |
 | Denoising (SVGF / a-trous) | N/A | no noisy RT signal | none |
-| Specular aliasing | PARTIAL | glitter grid pow 14 with no fwidth fade (squishy.ts:1452-1464) | Fade flecks by fwidth. |
+| Specular aliasing | HAVE | glitter flecks fade by fwidth(gp) once a fleck is under about a pixel (squishy.ts addGlitter); shader compile checked in a browser | none |
 | Mip mapping | HAVE | three.js default; face regenerates mips (squishy.ts:1218) | Fine. |
 | Anisotropic filtering | HAVE | main.ts softenImage raises every scene texture to 4x anisotropy (face and skin already 4x, squishy.ts:228,302); flag softImage | none |
-| Temporal stability / flicker | PARTIAL | MSAA; glitter shimmer risk | Fade flecks. |
+| Temporal stability / flicker | HAVE | MSAA; glitter flecks no longer shimmer when small (squishy.ts addGlitter fwidth fade); dithering on gradients (main.ts softenImage) | none |
 | Blue noise / dithering | HAVE | main.ts softenImage sets dithering on every scene material once (gradient skies and fog no longer band); flag softImage | none |
 
 ## Geometry and detail
@@ -393,7 +393,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
-| Spatial audio / HRTF | MISSING | no panner in audio.ts | Stereo pan by screen x for friends and visitors. |
+| Spatial audio / HRTF | HAVE | audio.ts heardAt/out: friends, visitors and babies are heard from their side of the screen through a few shared StereoPanners (voices.ts panBucket, tested); HRTF is overkill for a 2D phone view; flag spatial | none |
 | Occlusion / obstruction | N/A | single-room scenes | none |
 | Reverb zones / convolution reverb | HAVE | audio.ts setRoom: generated-impulse ConvolverNode, faded in for the bath (main.ts startBath/endBath); flag reverb | Small reverb for the living room. |
 | Doppler effect | N/A | no fast movers | Optional pitch bend on tosses. |
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 107 |
-| PARTIAL | 62 |
-| MISSING | 38 |
+| HAVE (of which 0 behind a switch that is off) | 112 |
+| PARTIAL | 59 |
+| MISSING | 36 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -442,12 +442,12 @@ Bugs found while auditing: 1.
 | Performance | 6 | 13 | 5 | 7 |
 | Light | 2 | 4 | 5 | 14 |
 | Shadows and darkness | 0 | 2 | 4 | 5 |
-| Materials and surfaces | 9 | 3 | 6 | 7 |
+| Materials and surfaces | 10 | 3 | 5 | 7 |
 | Reflections | 1 | 1 | 1 | 3 |
 | Sky, air and water | 1 | 2 | 4 | 6 |
-| Camera | 2 | 5 | 1 | 7 |
-| Anti-aliasing and temporal | 4 | 2 | 0 | 6 |
+| Camera | 3 | 4 | 1 | 7 |
+| Anti-aliasing and temporal | 6 | 0 | 0 | 6 |
 | Geometry and detail | 4 | 2 | 0 | 4 |
 | Nature | 1 | 2 | 3 | 3 |
-| Audio | 4 | 0 | 2 | 3 |
+| Audio | 5 | 0 | 1 | 3 |
 | Production and quality | 2 | 3 | 5 | 0 |
