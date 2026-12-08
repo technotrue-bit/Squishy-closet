@@ -13,38 +13,38 @@
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
-| Coyote time | MISSING | maps to grabbing the bun as it hops home: main.ts onBody needs `squishy.isHome`; squishy.ts:491 | Let a finger catch it during return hops and the 1.8 s dizzy spell. |
-| Jump buffering | MISSING + bug | maps to hop requests: squishy.ts:903-910 drops a request mid-hop; two inside the 90 ms crouch both pass | Queue one hop; never double-boost. |
-| Input buffering | MISSING | squishy.ts:711-712 first tap only wakes; taps during fly/dizzy/return are dropped (main.ts onBody) | Queue the tap and play it when it lands home. |
-| Hitstop | MISSING | none found; maps to a freeze when a long squish pops or a toss lands | 40-60 ms hold on the pop, behind flag `hitstop`. |
+| Coyote time | HAVE | maps to catching it on the way home: squishy.ts earlyTap ends dizzy at once and keeps the touch; main.ts pointerdown routes touches when not home; flag inputBuffer | Tune the 2.5 s window from playtests. |
+| Jump buffering | HAVE | bug fixed: squishy.ts hop() queues one mid-air hop (hopQueued) and a `crouching` guard stops the double boost; played on landing | none |
+| Input buffering | HAVE | juice.ts InputBuffer (tested); squishy.ts early buffer plays a tap on arrival home; flag inputBuffer | Buffer pets and tickles too. |
+| Hitstop | HAVE | juice.ts Hitstop (tested: 50 ms = 3 held frames, no time lost); squishy.ts update scales physics dt; on long-squish release and hard landings; flag hitstop | Frame-step capture on a phone to tune 20-60 ms. |
 | Impact frame | MISSING | none found | One soft ring/flash frame on hard landings (squishy.ts:1058), gentle for kids. |
-| Screen shake / trauma | PARTIAL | main.ts box shake (object only, linear decay) | Trauma² camera shake for big landings; off under reduced motion; flag `trauma`. |
+| Screen shake / trauma | HAVE | juice.ts Trauma, shake = trauma² (tested); main.ts frame applies after sway; fed by squishy impact events; off under reduced motion; flag trauma | Tune amplitude on device. |
 | Camera lead / look-ahead | N/A | view.ts:31 fixed framing by design; nothing travels off screen | Maps to a small drift toward a tossed squishy, optional. |
 | Camera damping / smoothing | PARTIAL | main.ts stepTray eased; bath zoom snaps (main.ts frameCamera) | Exponential, frame-rate independent ease for bath and zoom changes. |
-| Acceleration curves | PARTIAL | squishy.ts:1001-1004 linear hop travel | Ease hop take-off and landing. |
+| Acceleration curves | HAVE | squishy.ts return hops ease per hop via easeInOut (juice.ts, tested) | Same easing for friend hops (friends.ts). |
 | Deceleration / friction curves | HAVE | squishy.ts:1034,1059-1071 restitution and pow(0.02,dt) friction | Expose per Feel so soft ones bounce less. |
 | Air control | N/A | squishy.ts:817-842 no steering after a toss; no avatar | Maps to mid-air catch, see coyote time. |
 | Variable jump height | HAVE | maps to toss strength: gestures.ts:131-136; squishy.ts:826-827 | Soften the min vy 6 for weak flicks. |
-| Apex hang / gravity modulation | MISSING | squishy.ts:961,1030 constant GRAVITY | Lighter apex, faster fall on tosses and hops. |
+| Apex hang / gravity modulation | HAVE | juice.ts apexGravity (tested: rise takes longer than fall); squishy.ts hop and toss gravity; flag apexHang | Tune per softness. |
 | Fast fall | N/A | no avatar or down input | Covered by gravity modulation. |
 | Corner correction | N/A | no avatar or ceilings | none |
 | Ledge forgiveness | N/A | flat floor, hard walls squishy.ts:1041-1056 | none |
 | Step-up / step offset | N/A | friends.ts:630 hop around solids; no steps | none |
 | Slope handling | N/A | flat floorY (view.ts:78) | none |
-| Animation cancelling | PARTIAL | gestures.ts:66-74 hug cancels press; squishy.ts:817-821 flick cancels press | Let a touch cancel return hops and dizzy. |
+| Animation cancelling | HAVE | gestures.ts:66-74 hug cancels press; flick cancels press; squishy.ts earlyTap cancels the dizzy spell | Cancel return hops into a catch. |
 | Animation principles | HAVE | squishy.ts:905 crouch anticipation; :664/:684 follow-through; main.ts pop overshoot | Squash on the flick release frame. |
 | Squash and stretch | HAVE | bao.ts:187-191 volume-preserving; squishy.ts:837 | Stretch along velocity in flight. |
-| Easing curves | PARTIAL | main.ts `ease`; ui.ts back-ease CSS; squishy.ts:1001 linear hop travel | Ease-in-out on hop travel. |
+| Easing curves | HAVE | main.ts `ease`; ui.ts back-ease CSS; juice.ts easeInOut on return hops | Friend hops next. |
 | Root motion | N/A | procedural bodies, no clips | none |
 | Motion matching | N/A | no animation database | none |
 | Inverse kinematics (IK) / foot planting | N/A | no limbs | none |
 | Procedural animation | HAVE | squishy.ts:920-931 120 Hz springs; :1092-1131 idle fidgets; :1200 eye look-at | Strong already. |
 | Ragdoll / active ragdoll | HAVE | maps to soft-body springs: squishy.ts:18-31, 672-688 per-finger dents | none |
 | Juice | HAVE | squishy.ts:710-842 sound+face+fx+waves per gesture | A "calm" switch for sensitive kids. |
-| Feedback layering | PARTIAL | squishy.ts:731 tap has 3 channels; stroke/tickle/hug/flick/friend/visitor/baby have no haptic | Layer haptic on every gesture, flag `feedbackLayers`. |
-| Haptics / rumble | PARTIAL | native.ts:39-51 three impact styles; squishy.ts:1066 fixed 18 ms on landing | Scale with impact; ticks while stroking; ramp while pressing. |
+| Feedback layering | PARTIAL | tap: sound+face+fx+haptic; contact haptic and scaled landing haptic+freeze+camera (this branch); stroke/tickle/hug/friend/visitor/baby still have no haptic | Haptic on the remaining gestures. |
+| Haptics / rumble | PARTIAL | native.ts:39-51 impact styles; squishy.ts landing buzz now scales with impact (10-30 ms); light buzz on contact (main.ts pointerdown) | Ticks while stroking; ramp while pressing. |
 | Adaptive triggers | N/A | phone, no controller triggers | Maps to a haptic ramp as the dent deepens. |
-| Aim assist / magnetism | PARTIAL | maps to touch magnetism: main.ts grace radius on the main bun; friends.ts:227, visitors.ts:115, nursery.ts:236 exact raycasts | Grace radius for babies and friends, flag `touchMagnet`. |
+| Aim assist / magnetism | HAVE | maps to touch magnetism: main.ts grace radius on the main bun; main.ts magnet() tries 17 nearby points for babies and friends (juice.ts magnetOffsets, tested); flag touchMagnet | Tune the 26 px radius on small phones. |
 | Input dead zones / response curves | HAVE | gestures.ts:19-22 HOLD_MS 190, MOVE_PX 12, flick 1000 px/s | Scale px thresholds by screen size. |
 | Turn rate / sensitivity curves | N/A | no camera control; squishy.ts:774 drag spin only | none |
 | Readability / telegraphing | HAVE | squishy.ts:1107-1111 yawn before sleep; :905 crouch; main.ts hint hand | none |
@@ -96,12 +96,12 @@ care, babies raised over a week, seasonal events.
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
-| Perceived latency | PARTIAL | main.ts fingerDown dents the same frame; sound/haptic wait for tap-up or 190 ms press (squishy.ts:727,741) | Soft squeak + haptic on pointerdown. |
+| Perceived latency | HAVE | main.ts pointerdown dents the same frame and gives a contact haptic at once (flag feedbackLayers) | Contact squeak too. |
 | Optimistic UI | N/A | no server; local save (native.ts:79-100) | none |
 | Graceful degradation | PARTIAL | adaptive DPR main.ts stepPace; dt clamp; thumbs.ts:24-34 try/catch; no webglcontextlost handler | Handle GL context loss on iOS resume. |
 | Progressive enhancement | HAVE | audio.ts:363-369 `navigator.vibrate?.`; native.ts:24-31 Capacitor only in app | none |
 | Skeleton screens / placeholders | PARTIAL | ui.ts:71 fixed 72 px thumb slots; empty img until rendered | Soft silhouette in empty slots. |
-| Instant feedback | PARTIAL | dent same frame; taps during fly/dizzy/return give nothing | Every touch answers, even mid-hop. |
+| Instant feedback | HAVE | dent same frame; touches while dizzy or flying home now giggle and buzz at once (squishy.ts earlyTap) | none |
 | Debounce / throttle | HAVE | gestures.ts:103 tickle 450 ms; squishy.ts:777 purr; ui.ts:903-911 | Debounce hop requests (jump buffering bug). |
 | Prefetching | PARTIAL | placeScenes.ts:1457-1471 lazy build+cache; thumbs.ts queue | Prebuild the likely next place when idle. |
 | Loading masking | PARTIAL | index.html loading bun + loading.ts fade; place swap is instant (main.ts goPlace) | A puff wipe covering a first-visit build. |
@@ -126,7 +126,7 @@ care, babies raised over a week, seasonal events.
 | Focus states / controller navigation | PARTIAL | real buttons, some aria-labels (ui.ts:589,653,993); Escape only; no focus-visible | Focus rings, VoiceOver labels on nav and shelf. |
 | Readable text at distance (legibility) | HAVE | maps to phone text size: hint 21 px, toast 17 px (ui.ts:163,314); a few 11-12 px (ui.ts:74,246,284) | Raise 11-12 px labels to 14 px. |
 | Safe area / overscan | HAVE | env(safe-area-inset-*) throughout ui.ts; viewport-fit=cover | none |
-| Accessibility | PARTIAL + bug | reduced motion only on the tray (main.ts stepTray); ignored by CSS animations, camera sway, box shake; hug needs two fingers (gestures.ts:66); sound on/off only | Reduced motion everywhere; one-finger hug; volume. |
+| Accessibility | PARTIAL | reduced motion now covers camera sway, trauma shake and box shake (main.ts calmMotion) as well as the tray; CSS animations still ignore it; hug needs two fingers (gestures.ts:66); sound on/off only | CSS reduced motion; one-finger hug; volume. |
 | Localization | MISSING | lang="en" (index.html:2); strings hard-coded in main.ts/ui.ts | String table, Spanish first. |
 
 ## Multiplayer
@@ -422,19 +422,19 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 71 |
-| PARTIAL | 82 |
-| MISSING | 54 |
+| HAVE (of which 0 behind a switch that is off) | 83 |
+| PARTIAL | 75 |
+| MISSING | 49 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
-Bugs found while auditing: 7.
+Bugs found while auditing: 5.
 
 | section | HAVE | PARTIAL | MISSING | N/A |
 |---|---|---|---|---|
-| Game feel | 11 | 8 | 6 | 12 |
+| Game feel | 21 | 3 | 1 | 12 |
 | Fun and motivation | 19 | 9 | 1 | 3 |
-| Responsiveness | 2 | 6 | 0 | 1 |
+| Responsiveness | 4 | 4 | 0 | 1 |
 | Interface | 11 | 6 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
 | Systems correctness | 2 | 8 | 0 | 6 |

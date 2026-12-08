@@ -25,7 +25,7 @@ const baseline = arg("baseline", "");
 const flags = arg("flags", "");
 const PORT = 5183;
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: ["ignore", "pipe", "inherit"] });
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort"], { stdio: ["ignore", "pipe", "inherit"] });
 await new Promise((ok, fail) => {
   server.stdout.on("data", (d) => /Local/.test(String(d)) && ok());
   server.on("exit", (c) => fail(new Error(`preview exited ${c}`)));

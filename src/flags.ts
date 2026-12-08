@@ -5,6 +5,8 @@
 export const FLAG_DEFAULTS = {
   /** A tiny freeze (a few frames) when a squish pops back or a box bursts open. */
   hitstop: true,
+  /** A little less gravity at the top of a hop or toss, a little more on the way down. */
+  apexHang: true,
   /** Camera shake driven by a decaying trauma value. */
   trauma: true,
   /** Remember a tap that lands a moment too early (during a fly-in or a pop) and play it once it can. */

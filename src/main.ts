@@ -17,6 +17,7 @@ import { isPoster, posterSave } from "./poster";
 import { Effects } from "./fx";
 import { FrameStats } from "./frameStats";
 import { flag } from "./flags";
+import { magnetOffsets, Trauma } from "./juice";
 import { Ui, type HandMove, type Screen, type ShelfState, type UiHandlers } from "./ui";
 import { Thumbs } from "./thumbs";
 import { CATALOG, defById, type SquishyDef } from "./catalog";
@@ -267,10 +268,17 @@ function openSpooky(): void {
 // ---- the squishy ------------------------------------------------------
 
 const startDef: SquishyDef = (save.active && defById(save.active)) || CATALOG[0];
+/** Camera bump on hard landings (trauma², settles to zero). Never with reduced motion. */
+const trauma = new Trauma();
+const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const calmMotion = () => !!stillMotion?.matches;
 const squishy = new Squishy(startDef, {
   fx: (kind, at, count) => fx.emit(kind, at, count),
   love: (n) => {
     if (screen === "closet") giveLove(n);
+  },
+  impact: (k) => {
+    if (flag("trauma")) trauma.add(k * 0.6);
   },
   did: (a) => {
     if (!save.tried.includes(a)) {
@@ -1628,6 +1636,20 @@ function toScreen(p: THREE.Vector3): { x: number; y: number } {
   return { x: ((s.x + 1) / 2) * window.innerWidth, y: ((1 - s.y) / 2) * window.innerHeight };
 }
 /** Touches near the bun count too, so small fingers don't miss. */
+/** Tries the touch spot, then rings around it, so small things are easy to hit. Leaves `ray` aimed at the hit. */
+const MAGNET = magnetOffsets(26);
+function magnet<T>(x: number, y: number, test: () => T | null): T | null {
+  const offsets = flag("touchMagnet") ? MAGNET : MAGNET.slice(0, 1);
+  for (const [dx, dy] of offsets) {
+    ndc.set(((x + dx) / window.innerWidth) * 2 - 1, -((y + dy) / window.innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = test();
+    if (hit) return hit;
+  }
+  ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return null;
+}
 function nearSquishy(x: number, y: number): THREE.Vector3 | null {
   const direct = hitSquishy(x, y);
   if (direct) return direct;
@@ -1743,14 +1765,14 @@ canvas.addEventListener("pointerdown", (e) => {
   }
   if (!hitSquishy(e.clientX, e.clientY)) {
     ray.setFromCamera(ndc, camera);
-    // Babies first: they're small and right in front.
-    const n = nursery.hit(ray);
+    // Babies first: they're small and right in front. A finger landing near one (not quite on it) still counts.
+    const n = magnet(e.clientX, e.clientY, () => nursery.hit(ray));
     if (n) {
       if (n.kind === "sleeper") void foundBaby();
       else tapBaby(n.key);
       return;
     }
-    const f = crew.hit(ray);
+    const f = magnet(e.clientX, e.clientY, () => crew.hit(ray));
     if (f) {
       const h = ray.intersectObject(f.sq.mesh, false)[0];
       crew.tap(f, h?.point ?? f.sq.topPoint());
@@ -1776,7 +1798,11 @@ canvas.addEventListener("pointerdown", (e) => {
     }
   }
   canvas.setPointerCapture(e.pointerId);
+  // Still dizzy or hopping home after a toss: the touch is heard now and played when it gets home.
+  if (!squishy.isHome && nearSquishy(e.clientX, e.clientY)) squishy.earlyTap(dirAt(e.clientX, e.clientY));
   const onBody = squishy.isHome && nearSquishy(e.clientX, e.clientY) !== null;
+  // Feel the contact the moment the finger lands, not on lift-off.
+  if (onBody && flag("feedbackLayers")) sfx.vibrate(6);
   if (onBody) squishy.yawTarget = 0;
   if (onBody) {
     const dir = fingerDir(e.clientX, e.clientY);
@@ -1860,7 +1886,7 @@ function stepSpooky(r: Reveal, dt: number, now: number): void {
   }
   if (r.phase === "waiting" || (r.phase === "popping" && r.t < 0.38)) {
     r.shake = Math.max(0, r.shake - dt * 1.6);
-    const s = r.shake;
+    const s = r.shake * (calmMotion() ? 0.35 : 1);
     lid.position.copy(PUMPKIN_LID_CLOSED.pos);
     lid.position.y += Math.abs(Math.sin(now * 19)) * 0.1 * s;
     lid.rotation.set(Math.cos(now * 31) * 0.05 * s, 0, Math.sin(now * 38) * 0.08 * s);
@@ -1908,7 +1934,7 @@ function stepReveal(dt: number, now: number): void {
   } else if (r.phase === "waiting" || (r.phase === "popping" && r.t < 0.38)) {
     placeLid(1, 0);
     r.shake = Math.max(0, r.shake - dt * 1.6);
-    const s = r.shake;
+    const s = r.shake * (calmMotion() ? 0.35 : 1);
     lid.rotation.z = Math.sin(now * 38) * 0.06 * s;
     lid.rotation.x = Math.cos(now * 31) * 0.04 * s;
     lid.position.y += Math.abs(Math.sin(now * 19)) * 0.08 * s;
@@ -2053,8 +2079,17 @@ function frame(): void {
     stepMail(dt);
   }
   stepTray(dt);
-  const sway = place.sway(now);
+  // Reduced motion keeps the boat's roll and bob (and any shake) out of the camera.
+  const sway = calmMotion() ? { roll: 0, bob: 0 } : place.sway(now);
   swayCamera(camera, sway.roll, sway.bob);
+  trauma.step(dt);
+  if (trauma.value > 0 && !calmMotion()) {
+    const sh = trauma.shake(now);
+    camera.position.x += sh.x;
+    camera.position.y += sh.y;
+    camera.rotateZ(sh.roll);
+    camera.updateMatrixWorld();
+  }
   if (popScale < 1) {
     popScale = Math.min(1, popScale + dt * 2.4);
     const k = popScale;

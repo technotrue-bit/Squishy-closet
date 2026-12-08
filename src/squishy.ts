@@ -14,6 +14,8 @@ import * as sfx from "./audio";
 import { MOODS, type Mood } from "./personality";
 import { FLY_PLANE_Z } from "./view";
 import { DUST_FROM, FLY_FROM, flyAt, makeFly, mudPins } from "./dirt";
+import { apexGravity, easeInOut, Hitstop, impactStrength, InputBuffer } from "./juice";
+import { flag } from "./flags";
 
 class Spring {
   x = 0;
@@ -44,6 +46,8 @@ export interface SquishyEvents {
   love(amount: number): void;
   /** The squishy did one of the starter actions (for the hint bar). */
   did(action: "tap" | "hold" | "pet" | "flick" | "tickle" | "hug"): void;
+  /** A hard landing, 0..1 (for camera trauma). */
+  impact?(strength: number): void;
 }
 
 /** How high the bun's middle sits above its resting surface. */
@@ -170,6 +174,14 @@ export class Squishy {
   private tilt = new Spring(45, 7);
   private hopY = 0;
   private hopV = 0;
+  /** Crouching before a hop: a second hop asked for now waits instead of boosting this one. */
+  private crouching = false;
+  /** A hop asked for mid-air, played on landing (jump buffering). */
+  private hopQueued = 0;
+  /** A short freeze when a squish pops or a toss lands hard. */
+  private stop = new Hitstop();
+  /** A tap that landed while it was still dizzy or hopping home, played when it gets there. */
+  private early = new InputBuffer<THREE.Vector3>(2.5);
 
   private mode: Mode = "home";
   readonly home = new THREE.Vector3();
@@ -758,6 +770,8 @@ export class Squishy {
     this.dent.target = 0;
     // A long squish rises back slowly, like a real slow-rise squishy.
     this.slowRise = held > 0.45 ? this.feel.riseTime : 0;
+    // Hold the squashed pose for a beat as the finger lets go, so the release reads.
+    if (held > 0.45) this.stop.hit(0.05);
     if (this.slowRise > 0) sfx.sigh(this.pitch);
     else sfx.squeak(this.pitch * 1.1, 0.1, 0.25);
     this.setExpr("happy", 1.2);
@@ -901,12 +915,32 @@ export class Squishy {
   }
 
   private hop(v: number): void {
-    if (this.hopY > 0.01) return;
+    if (this.hopY > 0.01 || this.crouching) {
+      // Already in the air (or about to be): remember one hop for the landing instead of dropping it, and never
+      // let two requests in the same crouch stack into a double boost.
+      if (flag("inputBuffer")) this.hopQueued = Math.max(this.hopQueued, v);
+      return;
+    }
+    this.crouching = true;
     this.squash.v += 2; // crouch first
     setTimeout(() => {
+      this.crouching = false;
       this.hopV = v * (0.7 + this.mood.hop * 0.3);
       this.squash.v -= 2.5;
     }, 90);
+  }
+
+  /**
+   * A touch while it is dizzy or hopping home after a toss. Dizzy ends at once (it heard you) and the tap is kept,
+   * then played as soon as it is home, so no touch is ever ignored.
+   */
+  earlyTap(dir: THREE.Vector3): void {
+    if (this.mode === "home" || this.mode === "fly" || !flag("inputBuffer")) return;
+    this.early.push(dir.clone(), this.now);
+    if (this.mode === "dizzy") this.modeTime = Math.max(this.modeTime, 1.8);
+    this.squash.v += 0.6;
+    sfx.giggle(this.pitch);
+    sfx.vibrate(8);
   }
 
   private setExpr(e: Expression, seconds: number): void {
@@ -921,9 +955,11 @@ export class Squishy {
     this.now = now;
     this.time.value = now;
     this.frameDt = dt;
-    const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
-    const h = dt / steps;
-    for (let s = 0; s < steps; s++) this.stepPhysics(h, bounds);
+    // Hitstop holds the body still for a few frames; the face and idle keep going so it never looks stuck.
+    const pdt = flag("hitstop") ? this.stop.scale(dt) : dt;
+    const steps = Math.max(1, Math.ceil(pdt / (1 / 120)));
+    const h = pdt / steps;
+    if (pdt > 0) for (let s = 0; s < steps; s++) this.stepPhysics(h, bounds);
     this.stepIdle(dt);
     this.stepFace(dt);
     this.rebuild(geometry);
@@ -958,7 +994,7 @@ export class Squishy {
     if (this.mode !== "fly") this.tilt.step(dt);
     // Hop
     if (this.hopY > 0 || this.hopV !== 0) {
-      this.hopV -= GRAVITY * dt;
+      this.hopV -= GRAVITY * apexGravity(this.hopV, flag("apexHang")) * dt;
       this.hopY += this.hopV * dt;
       if (this.hopY <= 0) {
         const impact = -this.hopV;
@@ -966,6 +1002,11 @@ export class Squishy {
         this.hopV = 0;
         this.squash.v += Math.min(5, impact * 0.9);
         if (impact > 2) sfx.thud(impact / 8);
+        if (this.hopQueued) {
+          const v = this.hopQueued;
+          this.hopQueued = 0;
+          this.hop(v);
+        }
       }
     }
     for (const w of this.d.waves) w.age += dt;
@@ -998,8 +1039,10 @@ export class Squishy {
           if (!this.retQuiet) sfx.squeak(this.pitch * (1 + 0.08 * k), 0.08, 0.2);
         }
         const p = this.group.position;
-        p.x = THREE.MathUtils.lerp(this.returnFrom.x, this.home.x, t);
-        p.z = THREE.MathUtils.lerp(this.returnFrom.z, this.home.z, t);
+        // Each hop eases off and lands softly instead of gliding at one speed.
+        const along = t >= 1 ? 1 : (k + easeInOut(local)) / hops;
+        p.x = THREE.MathUtils.lerp(this.returnFrom.x, this.home.x, along);
+        p.z = THREE.MathUtils.lerp(this.returnFrom.z, this.home.z, along);
         const baseY = THREE.MathUtils.lerp(this.returnFrom.y, this.home.y, t);
         p.y = baseY + (t >= 1 ? 0 : Math.sin(Math.PI * local) * (this.retHeight + (this.retQuiet ? 0 : 0.35) * (k === hops - 1 ? 1 : 0)));
         if (t >= 1) {
@@ -1012,6 +1055,9 @@ export class Squishy {
           }
           const then = this.retThen;
           this.retThen = null;
+          // A tap that came while it was on the way plays now.
+          const early = this.early.take(this.now);
+          if (early) setTimeout(() => this.tap(early), 60);
           this.retQuiet = false;
           this.retHops = 3;
           this.retTime = 0.48;
@@ -1027,7 +1073,7 @@ export class Squishy {
     const p = this.group.position;
     this.modeTime += dt;
     p.z += (FLY_Z - p.z) * Math.min(1, dt * 6);
-    this.vel.y -= GRAVITY * dt;
+    this.vel.y -= GRAVITY * apexGravity(this.vel.y, flag("apexHang")) * dt;
     p.addScaledVector(this.vel, dt);
     this.tilt.x += this.spin * dt;
     const sideHit = (dir: number) => {
@@ -1063,7 +1109,13 @@ export class Squishy {
         this.d.waves.push({ x: 0, y: -1, z: 0, age: 0, amp: 0.05 });
         sfx.thud(impact / 9);
         sfx.squeak(this.pitch * (0.9 + Math.random() * 0.2), 0.1, Math.min(0.35, impact * 0.04));
-        sfx.vibrate(18);
+        // The harder it lands, the firmer the buzz, the longer the freeze and the bigger the camera bump.
+        const hard = impactStrength(impact);
+        sfx.vibrate(flag("feedbackLayers") ? 10 + Math.round(hard * 20) : 18);
+        if (hard > 0.3) {
+          this.stop.hit(0.02 + hard * 0.04);
+          this.ev.impact?.(hard);
+        }
         this.grounded = false;
       } else {
         this.vel.y = 0;
