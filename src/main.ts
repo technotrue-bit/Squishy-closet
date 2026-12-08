@@ -738,6 +738,7 @@ function goPlace(id: PlaceId, quiet = false): void {
   nursery.setPlace();
   ui.setJobs(save.jobs[id] ?? 0);
   sfx.setAmbience(id);
+  sfx.setMusic(songNow());
   softenImage(stage.scene);
   if (!quiet) {
     sfx.whoosh();
@@ -1558,6 +1559,7 @@ function startBath(): void {
   ui.bathStep(-1, "Bath time!", `In you hop, ${nameOf(save, save.active)}!`);
   bath.start();
   sfx.setRoom("bath");
+  sfx.setMusic("bath");
   softenImage(stage.scene);
 }
 
@@ -1566,6 +1568,7 @@ function endBath(clean: boolean): void {
   if (screen !== "bath") return;
   bath.stop();
   sfx.setRoom(null);
+  sfx.setMusic(songNow());
   squishy.basket.r = 0;
   squishy.placeAt(FLOOR_HOME);
   squishy.hello();
@@ -2152,6 +2155,12 @@ function stepPrewarm(now: number): void {
     .compileAsync(p.group, camera, stage.scene)
     .catch((e: unknown) => noteError(`prewarm ${id}: ${String(e)}`))
     .finally(() => (warming = false));
+}
+
+/** The tune for today: the season's when it has one. */
+function songNow(): "plain" | "autumn" | "halloween" {
+  const d = dressFor(today());
+  return d ?? "plain";
 }
 
 /** Photo mode (photo.ts): the camera button shows only in the closet with nothing open. */

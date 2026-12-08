@@ -400,7 +400,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Ambience beds | HAVE | audio.ts setAmbience: looping filtered-noise bed per place (swelling waves at the beach and boat, soft room tone indoors) with crossfades, started on goPlace; flag ambience | Per-season beds (crackle in autumn). |
 | Randomized variation (pitch, volume) | HAVE | squeaks already varied (squishy.ts:727,1065); boing, thud, chime and pop now nudged ±4% (audio.ts nudge, voices.ts vary, tested); flag soundVariation | Vary each poke type. |
 | Audio LOD | N/A | few simultaneous sounds | none |
-| Adaptive / dynamic music | MISSING | no music (audio.ts:1-3) | Music-box loop by season and bath, own toggle. |
+| Adaptive / dynamic music | HAVE | music.ts melody(): procedural music-box tunes per mood (plain, autumn, halloween, bath), always in scale, phrases end home, a new variation each loop (tested); audio.ts setMusic schedules ahead on the audio clock and crossfades; follows season, bath and the sound toggle; flag music | Duck under chimes; owner decision on default. |
 | Sound priority / voice limiting | HAVE | voices.ts allowVoice caps new sounds at 8 per 250 ms (tested), applied in audio.ts ready(); master compressor (audio.ts:25); flag voiceLimit | Priority classes (chimes over squeaks). |
 
 ## Production and quality
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 113 |
+| HAVE (of which 0 behind a switch that is off) | 114 |
 | PARTIAL | 59 |
-| MISSING | 35 |
+| MISSING | 34 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -449,5 +449,5 @@ Bugs found while auditing: 1.
 | Anti-aliasing and temporal | 6 | 0 | 0 | 6 |
 | Geometry and detail | 4 | 2 | 0 | 4 |
 | Nature | 1 | 2 | 3 | 3 |
-| Audio | 5 | 0 | 1 | 3 |
+| Audio | 6 | 0 | 0 | 3 |
 | Production and quality | 2 | 3 | 5 | 0 |

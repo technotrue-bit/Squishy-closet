@@ -39,6 +39,8 @@ export const FLAG_DEFAULTS = {
   spatial: true,
   /** A camera button for a photo of your squishies, with the buttons left out. */
   photo: true,
+  /** A quiet music-box tune that changes with the season and in the bath (music.ts). */
+  music: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

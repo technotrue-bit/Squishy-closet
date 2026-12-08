@@ -5,6 +5,7 @@
 import { haptic, inApp } from "./native";
 import { flag } from "./flags";
 import { allowVoice, panBucket, PAN_STEPS, vary } from "./voices";
+import { beatsPerLoop, bpmFor, melody, type MusicMood } from "./music";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -32,8 +33,12 @@ export function unlockAudio(): void {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   // "interrupted" is iPhone's word for audio stopped by a call, an alarm or leaving the app.
-  if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().then(() => !bed && bedWant && setAmbience(bedWant));
-  else if (!bed && bedWant) setAmbience(bedWant);
+  const wake = () => {
+    if (!bed && bedWant) setAmbience(bedWant);
+    if (!song && songWant) setMusic(songWant);
+  };
+  if (ctx.state !== "running" && ctx.state !== "closed") void ctx.resume().then(wake);
+  else wake();
 }
 
 // In the app, sounds stop the moment it goes to the background and come back when it returns, so nothing keeps
@@ -77,6 +82,70 @@ export function heardAt(x: number, play: () => void): void {
   } finally {
     pan = 0;
   }
+}
+
+// ---- music box ---------------------------------------------------------
+
+let songWant: MusicMood | null = null;
+let song: { mood: MusicMood; gain: GainNode; timer: number; loopAt: number; seed: number } | null = null;
+
+/** One music-box note: a sine with a faint bell partial, a quick pluck and a long soft fade. */
+function musicNote(c: AudioContext, to: AudioNode, t: number, f: number, vel: number, len: number): void {
+  const o = c.createOscillator();
+  o.type = "sine";
+  o.frequency.value = f;
+  const o2 = c.createOscillator();
+  o2.type = "sine";
+  o2.frequency.value = f * 3.01;
+  const g = c.createGain();
+  const g2 = c.createGain();
+  g2.gain.value = 0.12;
+  const tail = Math.max(0.35, len * 0.9);
+  env(g, t, 0.0001 + vel * 0.5, 0.004, 0.02, tail);
+  o.connect(g);
+  o2.connect(g2).connect(g);
+  g.connect(to);
+  for (const n of [o, o2]) {
+    n.start(t);
+    n.stop(t + tail + 0.1);
+  }
+}
+
+/**
+ * Plays the mood's tune on a loop (a new variation each time round), quietly, or stops with null. Notes are
+ * scheduled a little ahead on the audio clock, so timing stays steady even when a frame is slow.
+ */
+export function setMusic(mood: MusicMood | null): void {
+  songWant = flag("music") ? mood : null;
+  const c = ctx;
+  if (!c || !master || c.state !== "running") return;
+  if (song && song.mood === songWant) return;
+  if (song) {
+    const old = song;
+    clearInterval(old.timer);
+    old.gain.gain.setTargetAtTime(0.0001, c.currentTime, 0.3);
+    setTimeout(() => old.gain.disconnect(), 1500);
+    song = null;
+  }
+  if (!songWant) return;
+  const gain = c.createGain();
+  gain.gain.value = 0.0001;
+  gain.gain.setTargetAtTime(0.09, c.currentTime, 0.8);
+  gain.connect(master);
+  const s = { mood: songWant, gain, timer: 0, loopAt: c.currentTime + 0.3, seed: 1 + Math.floor(Math.random() * 1000) };
+  const beat = 60 / bpmFor(s.mood);
+  const schedule = () => {
+    // Fill up to half a second ahead; a whole loop is queued when its start comes into view.
+    while (s.loopAt < c.currentTime + 0.5) {
+      // With sound off, keep time but make no notes.
+      if (enabled) for (const n of melody(s.mood, s.seed)) if (n.hz) musicNote(c, gain, s.loopAt + n.at * beat, n.hz, n.vel, n.len * beat);
+      s.loopAt += beatsPerLoop * beat;
+      s.seed++;
+    }
+  };
+  schedule();
+  s.timer = window.setInterval(schedule, 250);
+  song = s;
 }
 
 /** A small nudge to pitch so a repeated sound never sounds copied. */
