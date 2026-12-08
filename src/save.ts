@@ -83,6 +83,9 @@ export interface Save {
   care: Care;
   /** The shelf and buttons are slid down out of the way, for more room to play. */
   trayDown: boolean;
+  /** How loud the sounds and the music are, 0..1 (Settings). */
+  volume: number;
+  musicVolume: number;
   /** Sets in the Squishy Book that were finished and gave their present (sets.ts). */
   sets: string[];
   /**
@@ -122,6 +125,8 @@ export const freshSave = (): Save => ({
   baths: 0,
   care: freshCare(),
   trayDown: false,
+  volume: 1,
+  musicVolume: 1,
   sets: [],
   born: "",
   rev: 0,
@@ -196,6 +201,9 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
   out.baths = count(s.baths);
   out.care = cleanCare(s.care);
   out.trayDown = s.trayDown === true;
+  const level = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 1 ? v : 1);
+  out.volume = level(s.volume);
+  out.musicVolume = level(s.musicVolume);
   out.sets = [...new Set(strings(s.sets).filter(isSetId))];
   out.born = typeof s.born === "string" && /^[\w-]{1,40}$/.test(s.born) ? s.born : "";
   out.rev = count(s.rev);

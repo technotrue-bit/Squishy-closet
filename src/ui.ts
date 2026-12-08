@@ -428,6 +428,9 @@ export interface UiHandlers {
   place(): PlaceId;
   zoom(): number;
   setZoom(z: number): void;
+  /** Loudness of sounds and music, 0..1. */
+  volumes(): { sounds: number; music: number };
+  setVolumes(sounds: number, music: number): void;
   sound(): boolean;
   /** Something opened or closed over the game. */
   covered(on: boolean): void;
@@ -1191,6 +1194,8 @@ export class Ui {
     const panel = this.openSheet(
       `<h1>Settings</h1>
        <div class="row"><span class="lbl">Sound</span><button class="toggle${on ? "" : " off"}">${on ? "On" : "Off"}</button></div>
+       <div class="row"><span class="lbl">Sounds</span><span class="sm">🔈</span><input class="vol-sfx" type="range" min="0" max="1" step="0.05" value="${this.h.volumes().sounds}" aria-label="How loud the sounds are"><span class="sm">🔊</span></div>
+       <div class="row"><span class="lbl">Music</span><span class="sm">🔈</span><input class="vol-music" type="range" min="0" max="1" step="0.05" value="${this.h.volumes().music}" aria-label="How loud the music is"><span class="sm">🎵</span></div>
        <div class="row"><span class="lbl">Zoom</span><span class="sm">−</span><input type="range" min="${ZOOM_MIN}" max="${ZOOM_MAX}" step="0.01" value="${z}" aria-label="Zoom"><span class="sm">+</span></div>
        <div class="row grown"><span class="lbl">Grown-ups</span><button class="toggle move-btn">Move to a new phone</button></div>
        ${this.h.full().locks ? `<div class="row grown"><span class="lbl">Grown-ups</span><button class="toggle full-btn">Full game</button></div>` : ""}`,
@@ -1203,8 +1208,13 @@ export class Ui {
       t.textContent = now ? "On" : "Off";
       t.classList.toggle("off", !now);
     });
-    const r = panel.querySelector("input") as HTMLInputElement;
+    const r = panel.querySelector('input[aria-label="Zoom"]') as HTMLInputElement;
     r.addEventListener("input", () => this.h.setZoom(Number(r.value)));
+    const vs = panel.querySelector(".vol-sfx") as HTMLInputElement;
+    const vm = panel.querySelector(".vol-music") as HTMLInputElement;
+    const vol = () => this.h.setVolumes(Number(vs.value), Number(vm.value));
+    vs.addEventListener("input", vol);
+    vm.addEventListener("input", vol);
   }
 
   /**

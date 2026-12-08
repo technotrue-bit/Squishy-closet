@@ -47,6 +47,8 @@ export const FLAG_DEFAULTS = {
   caustics: true,
   /** Small flat floor decorations drawn together, one draw call per look. */
   batching: true,
+  /** A long, still one-finger press melts into a hug, so hugging needs only one finger. */
+  oneFingerHug: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

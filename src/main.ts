@@ -9,7 +9,7 @@
 // doing all four brings a small present. Everything stays on this device.
 
 import * as THREE from "three";
-import { Gestures, type GestureEvent } from "./gestures";
+import { Gestures, HUG_HOLD_MS, type GestureEvent } from "./gestures";
 import { Squishy, type Bounds } from "./squishy";
 import { buildStage, BASKET_FLOOR, BASKET_WALL, canvasTex, LID_CLOSED, LID_REST } from "./scene";
 import { buildIsland, islandCast } from "./island";
@@ -119,6 +119,7 @@ if (flag("vignette")) app.appendChild(Object.assign(document.createElement("div"
 const poster = isPoster(location.search);
 const save = poster ? posterSave(dressFor(today()), Date.now()) : loadSave();
 sfx.setSound(save.sound);
+sfx.setVolume(save.volume, save.musicVolume);
 const stage = buildStage(renderer);
 const island = buildIsland(today());
 const fx = new Effects();
@@ -158,7 +159,7 @@ const STEPS: { id: string; text: string; sub: string; move: HandMove }[] = [
   { id: "pet", text: "Pet me!", sub: "Slide your finger across", move: "pet" },
   { id: "tickle", text: "Tickle me!", sub: "Rub fast back and forth", move: "tickle" },
   { id: "flick", text: "Toss me!", sub: "Flick me up high", move: "toss" },
-  { id: "hug", text: "Hug me!", sub: "Hold with two fingers", move: "hug" },
+  { id: "hug", text: "Hug me!", sub: flag("oneFingerHug") ? "Hold me still for a long time, or with two fingers" : "Hold with two fingers", move: "hug" },
 ];
 const STEP_LOVE = 20;
 /** After the tutorial, point at the Open button until the next box is opened. */
@@ -1439,6 +1440,13 @@ const ui = new Ui(
     ...fullHandlers(),
     place: () => placeId,
     zoom: () => save.zoom,
+    volumes: () => ({ sounds: save.volume, music: save.musicVolume }),
+    setVolumes: (sounds, music) => {
+      save.volume = sounds;
+      save.musicVolume = music;
+      sfx.setVolume(sounds, music);
+      persist();
+    },
     setZoom: (z) => {
       save.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
       persist();
@@ -1809,7 +1817,7 @@ const gestures = new Gestures((e: GestureEvent) => {
       squishy.hugEnd();
       break;
   }
-});
+}, { hugHoldMs: flag("oneFingerHug") ? HUG_HOLD_MS : undefined });
 
 const canvas = renderer.domElement;
 const nowMs = () => performance.now();

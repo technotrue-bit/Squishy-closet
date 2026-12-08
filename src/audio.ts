@@ -12,9 +12,20 @@ let master: GainNode | null = null;
 let enabled = true;
 let noiseBuf: AudioBuffer | null = null;
 
+let level = 1;
+let musicLevel = 1;
+
 export function setSound(on: boolean): void {
   enabled = on;
-  if (master) master.gain.value = on ? 0.8 : 0;
+  if (master) master.gain.value = on ? 0.8 * level : 0;
+}
+
+/** Sound and music loudness from Settings, 0..1. */
+export function setVolume(sounds: number, music: number): void {
+  level = Math.min(1, Math.max(0, sounds));
+  musicLevel = Math.min(1, Math.max(0, music));
+  if (master) master.gain.value = enabled ? 0.8 * level : 0;
+  if (song && ctx) song.gain.gain.setTargetAtTime(0.09 * musicLevel + 0.0001, ctx.currentTime, 0.1);
 }
 
 /** Call from a touch handler: phone browsers only start audio after a touch. */
@@ -24,7 +35,7 @@ export function unlockAudio(): void {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = enabled ? 0.8 : 0;
+    master.gain.value = enabled ? 0.8 * level : 0;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp);
     comp.connect(ctx.destination);
@@ -130,7 +141,7 @@ export function setMusic(mood: MusicMood | null): void {
   if (!songWant) return;
   const gain = c.createGain();
   gain.gain.value = 0.0001;
-  gain.gain.setTargetAtTime(0.09, c.currentTime, 0.8);
+  gain.gain.setTargetAtTime(0.09 * musicLevel + 0.0001, c.currentTime, 0.8);
   gain.connect(master);
   const s = { mood: songWant, gain, timer: 0, loopAt: c.currentTime + 0.3, seed: 1 + Math.floor(Math.random() * 1000) };
   const beat = 60 / bpmFor(s.mood);

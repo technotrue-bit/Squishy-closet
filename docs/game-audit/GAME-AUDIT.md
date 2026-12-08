@@ -126,7 +126,7 @@ care, babies raised over a week, seasonal events.
 | Focus states / controller navigation | PARTIAL | real buttons, some aria-labels (ui.ts:589,653,993); Escape only; no focus-visible | Focus rings, VoiceOver labels on nav and shelf. |
 | Readable text at distance (legibility) | HAVE | maps to phone text size: hint 21 px, toast 17 px (ui.ts:163,314); a few 11-12 px (ui.ts:74,246,284) | Raise 11-12 px labels to 14 px. |
 | Safe area / overscan | HAVE | env(safe-area-inset-*) throughout ui.ts; viewport-fit=cover | none |
-| Accessibility | PARTIAL | reduced motion now covers every UI animation and transition (ui.ts @media), camera sway, trauma shake and box shake (main.ts calmMotion); hug still needs two fingers (gestures.ts:66); sound on/off only | One-finger hug; volume slider. |
+| Accessibility | HAVE | reduced motion covers every UI animation, camera sway, shakes (ui.ts @media, main.ts calmMotion); one-finger hug (a long still press, gestures.ts HUG_HOLD_MS, tested; flag oneFingerHug); separate sound and music volume sliders, saved (ui.ts settingsSheet, audio.ts setVolume); safe areas; aria labels on nav, photo and place badge | Remapping is N/A on touch; colour-blind check of the care icons. |
 | Localization | MISSING | lang="en" (index.html:2); strings hard-coded in main.ts/ui.ts | String table, Spanish first. |
 
 ## Multiplayer
@@ -416,15 +416,15 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Playtesting | MISSING | no playtest notes | Dated note per kid session. |
 | Crash reporting | PARTIAL | errors.ts keeps the last 20 errors on the device (localStorage squishy-errors, window.__errors) for the whole session, tested; nothing is sent (kids' privacy) | Send a count only via the tag channel, after a Kids-category review. |
 | Bisecting regressions | PARTIAL | small numbered PRs + CI make `git bisect run npm run check` workable | Failing test first, then bisect. |
-| Visual regression testing | MISSING | no image diffs | Playwright poster screenshot with tolerance. |
+| Visual regression testing | PARTIAL | scripts/visual.mjs renders spring, autumn and Halloween stills with the clock paused and Math.random seeded (0.05% run-to-run noise) and compares with bench/golden; shown to fail when a look switch is turned off (vignette:off 3-9% changed); local only, not yet in CI (goldens are tied to one Chromium build) | Run in CI on a pinned browser image. |
 
 ## Totals
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 117 |
+| HAVE (of which 0 behind a switch that is off) | 118 |
 | PARTIAL | 59 |
-| MISSING | 31 |
+| MISSING | 30 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -435,7 +435,7 @@ Bugs found while auditing: 1.
 | Game feel | 24 | 1 | 0 | 12 |
 | Fun and motivation | 21 | 8 | 0 | 3 |
 | Responsiveness | 6 | 2 | 0 | 1 |
-| Interface | 12 | 5 | 1 | 0 |
+| Interface | 13 | 4 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
 | Systems correctness | 7 | 3 | 0 | 6 |
 | Testing | 3 | 1 | 0 | 0 |
@@ -450,4 +450,4 @@ Bugs found while auditing: 1.
 | Geometry and detail | 4 | 2 | 0 | 4 |
 | Nature | 1 | 2 | 3 | 3 |
 | Audio | 6 | 0 | 0 | 3 |
-| Production and quality | 2 | 3 | 5 | 0 |
+| Production and quality | 2 | 4 | 4 | 0 |
