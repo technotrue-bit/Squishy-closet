@@ -89,7 +89,7 @@ care, babies raised over a week, seasonal events.
 | Social presence | PARTIAL | gift.ts squishy mail links, no server | Show the gift arriving in the world. |
 | Collections / completionism | HAVE | ui.ts:1831-1915 Book counts and set bars | "Next to find" hint. |
 | Daily rhythm / day-night routines | PARTIAL | care.ts, dirt.ts daily; season.ts; no time-of-day light | Evening light and sleepy squishies at bedtime. |
-| Photo mode | MISSING | none found | Kid-safe snap to Photos, UI hidden, no sharing. |
+| Photo mode | HAVE | photo.ts: camera button in the closet; snaps the 3D frame with every button left out; instant-photo card with Save on the web and hold-to-save in the app, nothing shared; scripts/photo.mjs checks a real picture comes back; flag photo | Poses and stickers; owner decision on a share sheet. |
 | Replayability | HAVE | daily care, babies, visitors, seasons, sets | Winter and spring dress (content stops Dec 21). |
 
 ## Responsiveness
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 112 |
+| HAVE (of which 0 behind a switch that is off) | 113 |
 | PARTIAL | 59 |
-| MISSING | 36 |
+| MISSING | 35 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -433,7 +433,7 @@ Bugs found while auditing: 1.
 | section | HAVE | PARTIAL | MISSING | N/A |
 |---|---|---|---|---|
 | Game feel | 24 | 1 | 0 | 12 |
-| Fun and motivation | 19 | 9 | 1 | 3 |
+| Fun and motivation | 20 | 9 | 0 | 3 |
 | Responsiveness | 6 | 2 | 0 | 1 |
 | Interface | 11 | 6 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |

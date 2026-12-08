@@ -91,6 +91,7 @@ import { siteHome } from "./site";
 import { hideLoading } from "./loading";
 import { reportReady } from "./ready";
 import { noteError, watchErrors } from "./errors";
+import { PhotoMode } from "./photo";
 
 watchErrors();
 
@@ -613,7 +614,7 @@ function whenFree(): Promise<void> {
   return new Promise((ok) => freeWaiters.push(ok));
 }
 function wakeFree(): void {
-  if (!freeWaiters.length || screen !== "closet" || ui.busy || fingers.size) return;
+  if (!freeWaiters.length || screen !== "closet" || ui.busy || fingers.size || photo?.open) return;
   // One card at a time: the next waiter gets its turn after this one's card closes.
   freeWaiters.shift()!();
 }
@@ -2153,6 +2154,33 @@ function stepPrewarm(now: number): void {
     .finally(() => (warming = false));
 }
 
+/** Photo mode (photo.ts): the camera button shows only in the closet with nothing open. */
+const photo =
+  flag("photo") && !poster
+    ? new PhotoMode({
+        snap: () => {
+          // Draw this frame now and read it back before the browser clears it.
+          renderer.render(stage.scene, camera);
+          try {
+            return renderer.domElement.toDataURL("image/jpeg", 0.9);
+          } catch {
+            return null;
+          }
+        },
+        shutter: () => {
+          sfx.pop();
+          sfx.vibrate(12);
+        },
+        covered: (on) => {
+          crew.paused = on || screen !== "closet";
+          visitors.paused = crew.paused;
+          nursery.paused = crew.paused;
+          if (on) fingersUp();
+        },
+        inApp: inApp(),
+      })
+    : null;
+
 let glimmerAt = 0;
 let last = performance.now();
 /** Frame times for the benchmark and the on-screen numbers (?flags=frameHud). */
@@ -2179,6 +2207,7 @@ function frame(): void {
   thumbs.step();
   stepPrewarm(now);
   if (screen === "title") {
+    photo?.show(false);
     island.update(dt, now);
     renderer.render(island.scene, island.camera);
     drawn();
@@ -2231,6 +2260,7 @@ function frame(): void {
   }
   stepHints();
   wakeFree();
+  photo?.show(screen === "closet" && !ui.busy && !reveal && !ship && !tutorialStep() && !photo.open);
   // Glitter and gold squishies give off the odd soft glimmer, and so does one fresh from the bath.
   // Fresh from the bath: glossy and wet, drying over the first 20 seconds.
   if (flag("wet")) squishy.setWet(screen === "bath" ? 1 : Math.min(1, Math.max(0, (freshUntil - 20 - now) / 20)));

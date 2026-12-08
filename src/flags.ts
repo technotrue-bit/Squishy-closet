@@ -37,6 +37,8 @@ export const FLAG_DEFAULTS = {
   pools: true,
   /** Friends and visitors are heard from the side of the screen they are on. */
   spatial: true,
+  /** A camera button for a photo of your squishies, with the buttons left out. */
+  photo: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;
