@@ -411,7 +411,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | A/B captures | HAVE | every feature has a switch, so ?poster&flags=name:off vs on gives matched captures (bench/shots/look-ab.png); bench.mjs --flags compares frame times | Automate per PR. |
 | Blind review | MISSING | none | Randomized side-by-side picks for look changes. |
 | Reference matching (photo targets) | MISSING | no reference folder | Real squishy-toy photos next to renders. |
-| Look development | MISSING | no turntable; poster mode is closest | ?lookdev turntable per finish. |
+| Look development | HAVE | ?lookdev opens a neutral turntable of one squishy in every finish under the game's own lights (lookdev.ts, routed in boot.ts, never loaded by the game); ?lookdev=wet shows them fresh from a bath; combine with ?flags= to compare a switch; captured without errors | Add a toy photo beside each for reference matching. |
 | Telemetry / heatmaps | PARTIAL | start time only via tag:game-ready (ready.ts:17-26), nothing personal | Aggregate counts only, Kids-category safe. |
 | Playtesting | MISSING | no playtest notes | Dated note per kid session. |
 | Crash reporting | PARTIAL | errors.ts keeps the last 20 errors on the device (localStorage squishy-errors, window.__errors) for the whole session, tested; nothing is sent (kids' privacy) | Send a count only via the tag channel, after a Kids-category review. |
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 121 |
+| HAVE (of which 0 behind a switch that is off) | 122 |
 | PARTIAL | 58 |
-| MISSING | 28 |
+| MISSING | 27 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -450,4 +450,4 @@ Bugs found while auditing: 1.
 | Geometry and detail | 4 | 2 | 0 | 4 |
 | Nature | 2 | 2 | 2 | 3 |
 | Audio | 6 | 0 | 0 | 3 |
-| Production and quality | 2 | 4 | 4 | 0 |
+| Production and quality | 3 | 4 | 3 | 0 |
