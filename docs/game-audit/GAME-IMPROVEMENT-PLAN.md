@@ -3,6 +3,13 @@
 Built from `GAME-AUDIT.md` (308 terms). Each item here closes a PARTIAL or MISSING term. When an item ships, its row in
 the audit changes in the same PR, and `npm run check` keeps the ledger honest.
 
+## Status
+
+- **Done in this branch:** Phase 0, then G1, G2, G5, G6, G7, G9, W1, W5, L3 and L5.
+- **Partly done:** G3 (reduced motion is everywhere now; the one-finger hug and volume slider are still open)
+  and W2 (draw calls are now measured on the HUD but not reduced yet).
+- `GAME-AUDIT.md` is always the current truth.
+
 ## Summary
 
 1. The core is strong. Squish feel, juice, the collection loop, onboarding and the safe-area UI were already HAVE.
