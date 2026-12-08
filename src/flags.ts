@@ -41,6 +41,8 @@ export const FLAG_DEFAULTS = {
   photo: true,
   /** A quiet music-box tune that changes with the season and in the bath (music.ts). */
   music: true,
+  /** Outside autumn and Halloween, a place's own props squash and say something when tapped. */
+  plainPokes: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

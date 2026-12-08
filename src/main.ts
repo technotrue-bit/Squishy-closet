@@ -1886,9 +1886,10 @@ canvas.addEventListener("pointerdown", (e) => {
     if (pk) {
       if (pk.boo) sfx.boo(0.9 + Math.random() * 0.4);
       else {
-        sfx.boing(1.1);
-        if (!pk.leaves) fx.emit("candy", pk.at, 3);
+        sfx.boing(pk.plain ? 0.9 + Math.random() * 0.4 : 1.1);
+        if (!pk.leaves && !pk.plain) fx.emit("candy", pk.at, 3);
       }
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       fx.emit(pk.boo ? "smoke" : "sparkle", pk.at, 4);
       giveLove(1);
       ui.toast(pk.say, 1300);

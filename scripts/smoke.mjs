@@ -23,8 +23,10 @@ await new Promise((ok, fail) => {
 const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off,wet:off,pools:off,spatial:off,prewarm:off,photo:off,music:off";
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = false;
-for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"]]) {
+for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"], ["spring", ""]]) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: false, reducedMotion: name === "calm" ? "reduce" : "no-preference" });
+  // A spring day: no seasonal dress, so the places' own props are the things to tap.
+  if (name === "spring") await page.clock.install({ time: new Date("2027-03-10T12:00:00") });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   // A shader that fails to compile only shows up as a console error, so those count too.
@@ -56,6 +58,9 @@ for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"]]) {
     await m.click(cx, cy - 20);
   }
   await page.waitForTimeout(2500);
+  // Tap all over the place (props, floor, sky) for anything that answers wrongly.
+  for (let y = 180; y <= 700; y += 90) for (let x = 40; x <= 350; x += 70) await m.click(x, y);
+  await page.waitForTimeout(800);
   await page.screenshot({ path: `${shots}/smoke-${name}.png` });
   const r = await page.evaluate(() => window.__frames.report());
   console.log(`${name}: ${errors.length} errors, ${r.frames} frames`);

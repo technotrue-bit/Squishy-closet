@@ -5,6 +5,8 @@
 // All October they dress up for Halloween (see halloween.ts), and the rest of fall for cozy autumn (see autumn.ts).
 
 import * as THREE from "three";
+import { plainPokes } from "./plainPokes";
+import { flag } from "./flags";
 import { canvasTex, HOME_BOX_SCALE, LID_R, LID_REST, STEAMER_R } from "./scene";
 import { placeById, type JobDef, type PlaceId } from "./places";
 import { boxSolids, pushOut, type Solid } from "./nav";
@@ -68,7 +70,7 @@ export interface PlaceScene {
    * Something fun under a screen ray (a ghost, a jack-o'-lantern, a leaf pile): it plays, and says what to show.
    * `leaves` when it throws its own leaves about, so no candy flies out.
    */
-  poke?(ray: THREE.Raycaster): { at: THREE.Vector3; say: string; boo: boolean; leaves?: boolean } | null;
+  poke?(ray: THREE.Raycaster): { at: THREE.Vector3; say: string; boo: boolean; leaves?: boolean; plain?: boolean } | null;
 }
 
 const V = (x: number, z: number) => new THREE.Vector3(x, 0, z);
@@ -1464,6 +1466,19 @@ export function placeScene(id: PlaceId): PlaceScene {
     const dress = dressFor(today());
     if (dress === "halloween") dressPlace(p);
     else if (dress === "autumn") dressAutumn(p);
+    else if (flag("plainPokes")) {
+      // The rest of the year, the place's own props answer a tap (plainPokes.ts).
+      const pk = plainPokes(id, p.group, [...p.spots.map((s) => s.at), p.box.at]);
+      const base = p.update;
+      p.update = (dt, t) => {
+        base(dt, t);
+        pk.update(dt);
+      };
+      p.poke = (ray) => {
+        const a = pk.poke(ray);
+        return a && { ...a, plain: true };
+      };
+    }
     // Your squishy's box is solid too, and nobody stands or rests inside anything.
     p.solids.push(...homeBoxSolids(p.box.at, p.box.yaw));
     for (const spot of p.spots) pushOut(spot.at, p.solids, FRIEND_PAD);

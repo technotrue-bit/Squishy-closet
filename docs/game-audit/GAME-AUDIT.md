@@ -63,10 +63,10 @@ care, babies raised over a week, seasonal events.
 | Meta loop | HAVE | sets.ts, places.ts:110-112, care.ts:10-17, babies.ts, boxes.ts | Stars pile up with no use (save.ts:231): give them one. |
 | Flow | PARTIAL | no fail states (care.ts:2-3) | Playtest 4-7 year olds for idle stretches. |
 | Emergence | PARTIAL | friends.ts:1-5 meet and bounce; tosses | Friends react to tossed squishies and props. |
-| Systemic design | HAVE | feel.ts one softness rule; nav.ts shared footprints; catalog.ts records | One shared poke rule for every prop. |
+| Systemic design | HAVE | feel.ts one softness rule; nav.ts shared footprints; catalog.ts records; one shared rule makes any place prop pokeable (plainPokes.ts) | none |
 | Affordance | HAVE | gestures.ts:1-3; squishy.ts dents under the finger | none |
 | Signifiers | HAVE | ui.ts:159 Open wiggles; ui.ts:155 red dots; nursery thought bubbles | Pokeable props glint now and then. |
-| Discoverability / secrets | PARTIAL | pokes only in seasonal dress: halloween.ts:1190, autumn.ts:1302; placeScenes.ts:71 poke optional | Pokeable props in the plain places (Dec-Sep is dead). |
+| Discoverability / secrets | HAVE | seasonal pokes (halloween.ts:1190, autumn.ts:1302) and now, the rest of the year, every place's own mid-sized props squash, spring back and say something (plainPokes.ts, tested; 5-24 props per place, counted in a browser); flag plainPokes | Hide rarer surprises (a prop that answers once a day). |
 | Variable reward | HAVE | boxes.ts:9-70 weighted odds favour new squishies; visitors.ts rare passers-by | Short build-up for a rare box. |
 | Intrinsic vs extrinsic motivation | HAVE | squishing is the reward; rewards layered on top | Keep it this way. |
 | Mastery curve | N/A | cozy toy with no skill axis | Maps to wishes (wishes.ts); optional harder wishes. |
@@ -79,7 +79,7 @@ care, babies raised over a week, seasonal events.
 | Sandbox / toybox | HAVE | free play after the tutorial | none |
 | Environmental storytelling | PARTIAL | job props (placeScenes.ts), seasonal dress | Small story traces in places. |
 | Ambient life | HAVE | visitors.ts:1-5; friends.ts; autumn squirrel and leaves | Idle animals in the plain season. |
-| Points of interest density | HAVE | friends, visitors, babies, seasonal pokes | Thin off-season (see secrets). |
+| Points of interest density | HAVE | friends, visitors, babies, seasonal pokes, and tappable props in every place all year (plainPokes.ts) | none |
 | Weenies / landmarks | PARTIAL | maps to island places: island.ts:97-106 eight named places, title screen only | Make the island places tappable to travel. |
 | Golden path | HAVE | main.ts:162-180 tutorial → box → hand at Open; :1524-1532 Care introduced once | Introduce Places, Book, Hats one at a time. |
 | Breadcrumbing | HAVE | hint hand main.ts:1925-1947; nav dots ui.ts:155-157 | none |
@@ -422,8 +422,8 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 114 |
-| PARTIAL | 59 |
+| HAVE (of which 0 behind a switch that is off) | 115 |
+| PARTIAL | 58 |
 | MISSING | 34 |
 | N/A for this game | 101 |
 | **total** | **308** |
@@ -433,7 +433,7 @@ Bugs found while auditing: 1.
 | section | HAVE | PARTIAL | MISSING | N/A |
 |---|---|---|---|---|
 | Game feel | 24 | 1 | 0 | 12 |
-| Fun and motivation | 20 | 9 | 0 | 3 |
+| Fun and motivation | 21 | 8 | 0 | 3 |
 | Responsiveness | 6 | 2 | 0 | 1 |
 | Interface | 11 | 6 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
