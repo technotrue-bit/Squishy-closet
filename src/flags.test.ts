@@ -53,3 +53,23 @@ describe("crash log", () => {
     expect(list[list.length - 1].msg.length).toBe(300);
   });
 });
+
+describe("frame sections", () => {
+  it("averages each part's time per frame over the window", async () => {
+    const { Sections } = await import("./frameStats");
+    let t = 0;
+    const s = new Sections(4, () => t);
+    for (let f = 0; f < 4; f++) {
+      s.start("deform");
+      t += 2;
+      s.stop("deform");
+      s.start("render");
+      t += f === 0 ? 8 : 4;
+      s.stop("render");
+      s.endFrame();
+    }
+    expect(s.report()).toEqual({ deform: 2, render: 5 });
+    s.stop("never-started");
+    expect(s.report().deform).toBe(2);
+  });
+});

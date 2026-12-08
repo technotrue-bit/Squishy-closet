@@ -6,6 +6,7 @@
 
 import * as THREE from "three";
 import { plainPokes } from "./plainPokes";
+import { batchDecals } from "./batch";
 import { flag } from "./flags";
 import { canvasTex, HOME_BOX_SCALE, LID_R, LID_REST, STEAMER_R } from "./scene";
 import { placeById, type JobDef, type PlaceId } from "./places";
@@ -1466,7 +1467,11 @@ export function placeScene(id: PlaceId): PlaceScene {
     const dress = dressFor(today());
     if (dress === "halloween") dressPlace(p);
     else if (dress === "autumn") dressAutumn(p);
-    else if (flag("plainPokes")) {
+    // Small flat decorations on the floor are drawn together, one draw call per look (batch.ts).
+    if (flag("batching")) batchDecals(p.group);
+    if (dress) {
+      // Seasonal dress brings its own things to tap.
+    } else if (flag("plainPokes")) {
       // The rest of the year, the place's own props answer a tap (plainPokes.ts).
       const pk = plainPokes(id, p.group, [...p.spots.map((s) => s.at), p.box.at]);
       const base = p.update;

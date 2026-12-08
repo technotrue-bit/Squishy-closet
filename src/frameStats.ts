@@ -54,3 +54,44 @@ export class FrameStats {
     return { frames: n, p50: r(pick(0.5)), p95: r(pick(0.95)), p99: r(pick(0.99)), max: r(s[n - 1]), low1: r(1000 / (sum / worst)), hitches };
   }
 }
+
+/**
+ * CPU time per part of the frame (squishy, friends, the place, render…), averaged over the last `window` frames.
+ * `start(name)` and `stop(name)` around each part; `report()` gives ms per frame for each. Allocation-free after
+ * the first frame each name is seen.
+ */
+export class Sections {
+  private sums = new Map<string, number>();
+  private open = new Map<string, number>();
+  private last: Record<string, number> = {};
+  private frames = 0;
+
+  constructor(
+    readonly window = 60,
+    private now: () => number = () => performance.now(),
+  ) {}
+
+  start(name: string): void {
+    this.open.set(name, this.now());
+  }
+
+  stop(name: string): void {
+    const t0 = this.open.get(name);
+    if (t0 === undefined) return;
+    this.sums.set(name, (this.sums.get(name) ?? 0) + this.now() - t0);
+  }
+
+  /** Call once per frame; every `window` frames the averages roll over. */
+  endFrame(): void {
+    if (++this.frames < this.window) return;
+    const out: Record<string, number> = {};
+    for (const [k, v] of this.sums) out[k] = Math.round((v / this.frames) * 100) / 100;
+    this.last = out;
+    for (const k of this.sums.keys()) this.sums.set(k, 0);
+    this.frames = 0;
+  }
+
+  report(): Record<string, number> {
+    return this.last;
+  }
+}

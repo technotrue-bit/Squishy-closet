@@ -15,7 +15,7 @@ import { buildStage, BASKET_FLOOR, BASKET_WALL, canvasTex, LID_CLOSED, LID_REST 
 import { buildIsland, islandCast } from "./island";
 import { isPoster, posterSave } from "./poster";
 import { Effects } from "./fx";
-import { FrameStats } from "./frameStats";
+import { FrameStats, Sections } from "./frameStats";
 import { flag } from "./flags";
 import { magnetOffsets, Trauma } from "./juice";
 import { buzzFor } from "./haptics";
@@ -2197,8 +2197,13 @@ let last = performance.now();
 /** Frame times for the benchmark and the on-screen numbers (?flags=frameHud). */
 const frames = new FrameStats();
 (window as unknown as { __frames: FrameStats }).__frames = frames;
+/** CPU time per part of the frame (window.__sections; the frameHud shows the biggest). */
+const sections = new Sections();
+(window as unknown as { __sections: Sections }).__sections = sections;
 /** Compiled shader programs so far (for the prewarm check in scripts/firstvisit.mjs). */
 (window as unknown as { __programs: () => number }).__programs = () => renderer.info.programs?.length ?? 0;
+/** Draw calls and triangles in the last frame (for scripts/drawcalls.mjs). */
+(window as unknown as { __draws: () => { calls: number; triangles: number } }).__draws = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
 const frameHud = flag("frameHud") ? document.body.appendChild(Object.assign(document.createElement("div"), { className: "frame-hud" })) : null;
 let hudAt = 0;
 let hugHearts = 0;
@@ -2210,7 +2215,12 @@ function frame(): void {
     hudAt = t + 500;
     const r = frames.report();
     const ri = renderer.info.render;
-    frameHud.textContent = `p50 ${r.p50} p99 ${r.p99} 1%low ${r.low1}fps dpr ${dpr} · calls ${ri.calls} tris ${(ri.triangles / 1000).toFixed(0)}k · progs ${renderer.info.programs?.length ?? 0}`;
+    const top = Object.entries(sections.report())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([k, v]) => `${k} ${v}`)
+      .join(" ");
+    frameHud.textContent = `p50 ${r.p50} p99 ${r.p99} 1%low ${r.low1}fps dpr ${dpr} · calls ${ri.calls} tris ${(ri.triangles / 1000).toFixed(0)}k · progs ${renderer.info.programs?.length ?? 0} · ${top}`;
   }
   const dt = Math.min(1 / 20, (t - last) / 1000);
   last = t;
@@ -2229,13 +2239,23 @@ function frame(): void {
   stepReveal(dt, now);
   stepShip(dt, now);
   bath.update(dt, now);
+  sections.start("squishy");
   squishy.update(dt, now, bounds);
+  sections.stop("squishy");
   const place = placeScene(placeId);
+  sections.start("place");
   place.update(dt, now);
+  sections.stop("place");
   if (screen === "closet") {
+    sections.start("friends");
     crew.update(dt, now, bounds);
+    sections.stop("friends");
+    sections.start("visitors");
     visitors.update(dt, now, bounds);
+    sections.stop("visitors");
+    sections.start("babies");
     nursery.update(dt, now, bounds);
+    sections.stop("babies");
     stepBabies(dt);
     stepWants(dt);
     stepGrowClock(dt);
@@ -2279,7 +2299,9 @@ function frame(): void {
     glimmerAt = now + 1.2 + Math.random() * 1.6;
     fx.emit("glimmer", squishy.topPoint(), 1);
   }
+  sections.start("fx");
   fx.update(dt);
+  sections.stop("fx");
   if (basketAway >= 0) {
     basketAway += dt;
     const k = Math.min(1, basketAway / 0.35);
@@ -2312,7 +2334,10 @@ function frame(): void {
     stage.shadow.scale.setScalar(s);
     (stage.shadow.material as THREE.MeshBasicMaterial).opacity = s;
   }
+  sections.start("render");
   renderer.render(stage.scene, camera);
+  sections.stop("render");
+  sections.endFrame();
   drawn();
   requestAnimationFrame(frame);
 }

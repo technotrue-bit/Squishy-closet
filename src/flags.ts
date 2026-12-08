@@ -45,6 +45,8 @@ export const FLAG_DEFAULTS = {
   plainPokes: true,
   /** Light dancing in the bath water (a drifting caustic pattern). */
   caustics: true,
+  /** Small flat floor decorations drawn together, one draw call per look. */
+  batching: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

@@ -47,7 +47,7 @@ try {
     await page.waitForTimeout(1500); // settle: shaders compiled, first fit done
     await page.evaluate(() => window.__frames.reset());
     await page.waitForTimeout(seconds * 1000);
-    results[name] = { ...(await page.evaluate(() => window.__frames.report())), errors: errors.length };
+    results[name] = { ...(await page.evaluate(() => window.__frames.report())), cpu: await page.evaluate(() => window.__sections?.report() ?? {}), errors: errors.length };
     await page.close();
   }
 } finally {

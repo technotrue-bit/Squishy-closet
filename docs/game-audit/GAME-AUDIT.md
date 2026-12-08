@@ -186,19 +186,19 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
-| Frame budget | PARTIAL | main.ts stepPace: 90-frame average steps DPR at 21/15 ms | Per-system CPU timings against 16.6 ms. |
+| Frame budget | HAVE | per-part CPU time per frame (squishy, friends, visitors, babies, place, fx, render) in frameStats.ts Sections, on the frameHud and in bench.mjs output; frame times p50/p99 against 16.6 ms | Record on a real iPhone. |
 | Frame pacing | PARTIAL | frameStats.ts ring buffer (this branch); no alternation metric | Count long/short alternation. |
 | Percentile frame times (p99 / 1 % lows) | HAVE | frameStats.ts p50/p95/p99/1% low/hitches; window.__frames; ?flags=frameHud; scripts/bench.mjs | Record on a real iPhone. |
 | Hitches / stutter | PARTIAL | frameStats.ts hitch count; thumbs.ts:79-87 spreads work; no shader prewarm | Prewarm shaders; 1 thumbnail per frame. |
 | CPU-bound vs GPU-bound | PARTIAL | bug fixed: stepPace no longer drops resolution for iOS Low Power Mode's steady 30 fps cap (main.ts stepPace uses frameStats p50/p95); no GPU timers on iOS WebKit | CPU section timings. |
 | Bandwidth-bound / fill-rate-bound | PARTIAL | adaptive DPR; MSAA at DPR 2 (main.ts:91-95) | Cap DPR ~1.5 on 3x phones. |
-| Draw calls | PARTIAL | now measured: ?flags=frameHud shows renderer.info calls, triangles and programs (main.ts); not yet reduced (~216 meshes in placeScenes.ts) | Merge static props per material (plan W2). |
+| Draw calls | PARTIAL | measured per place by scripts/drawcalls.mjs (107-174 calls, 75-82k triangles) and on the frameHud; flat floor decals now batched (batch.ts, tested): table 107 → 91, beach 131 → 127; the rest are props and squishies that move or answer taps; flag batching | Share materials per colour so more can merge. |
 | State changes | PARTIAL | materials shared via once() (autumn.ts:322); many one-off materials | Share materials per colour. |
 | Instancing / batching | HAVE | InstancedMesh autumn.ts:180,362,624,1184; halloween.ts:406,447,581 | Instance bath suds (bath.ts:324-329). |
 | GPU-driven rendering | N/A | WebGL2 has no compute or indirect | Substitute: CPU instancing, merged geometry. |
 | Indirect draws | N/A | not available in WebGL2 on phones | Substitute: InstancedMesh.count / BatchedMesh. |
-| LOD (level of detail) | MISSING | every friend/visitor/baby is a full 96x64 grid (bao.ts:6-7) | Lighter grid and material for background friends. |
-| HLOD | MISSING | static props are separate meshes | mergeGeometries per place per material. |
+| LOD (level of detail) | PARTIAL | measured first: friends' soft-body deform costs ~0.7 ms of CPU per frame and the main squishy ~0.2 ms (frameStats.ts Sections, bench cpu); friends already reshape every other frame and squash cheaply (friends.ts:162,298); a lighter grid would save little | Revisit only if a phone profile shows deform matters. |
+| HLOD | PARTIAL | static flat decals merged per look into one mesh per place (batch.ts batchDecals); props stay separate because they are tappable (plainPokes.ts) or animate for jobs | Merge props that are neither. |
 | Impostors | MISSING | thumbs.ts renders offscreen already | Sprite cards for far crowds. |
 | Culling (frustum, occlusion, distance, small-object) | PARTIAL | three.js frustum culling; autumn.ts:181,1188 turn it off; far plane 60 | Hide props beyond fog end. |
 | Hierarchical Z-buffer (HZB) | N/A | needs compute and depth pyramids; scenes are tiny | none |
@@ -422,9 +422,9 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 116 |
-| PARTIAL | 58 |
-| MISSING | 33 |
+| HAVE (of which 0 behind a switch that is off) | 117 |
+| PARTIAL | 59 |
+| MISSING | 31 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -439,7 +439,7 @@ Bugs found while auditing: 1.
 | Multiplayer | 1 | 1 | 0 | 14 |
 | Systems correctness | 7 | 3 | 0 | 6 |
 | Testing | 3 | 1 | 0 | 0 |
-| Performance | 6 | 13 | 5 | 7 |
+| Performance | 7 | 14 | 3 | 7 |
 | Light | 2 | 5 | 4 | 14 |
 | Shadows and darkness | 0 | 2 | 4 | 5 |
 | Materials and surfaces | 10 | 3 | 5 | 7 |
