@@ -85,6 +85,15 @@ export interface Save {
   trayDown: boolean;
   /** Sets in the Squishy Book that were finished and gave their present (sets.ts). */
   sets: string[];
+  /**
+   * Which save this is a copy of ("" until it is first stored) and how many times it has been stored. Two copies
+   * of the same save (a stale mirror, an old move link) are the same timeline: the newer one wins whole, so what
+   * was spent never comes back. Saves from different phones are combined (move.ts combineSaves).
+   */
+  born: string;
+  rev: number;
+  /** Other phones' saves already brought in: their `born` and the newest `rev` taken. */
+  movedIn: Record<string, number>;
 }
 
 export const freshSave = (): Save => ({
@@ -114,6 +123,9 @@ export const freshSave = (): Save => ({
   care: freshCare(),
   trayDown: false,
   sets: [],
+  born: "",
+  rev: 0,
+  movedIn: {},
 });
 
 const strings = (a: unknown): string[] => (Array.isArray(a) ? a.filter((t): t is string => typeof t === "string") : []);
@@ -185,6 +197,13 @@ export function parseSave(raw: string | null, now = Date.now()): Save {
   out.care = cleanCare(s.care);
   out.trayDown = s.trayDown === true;
   out.sets = [...new Set(strings(s.sets).filter(isSetId))];
+  out.born = typeof s.born === "string" && /^[\w-]{1,40}$/.test(s.born) ? s.born : "";
+  out.rev = count(s.rev);
+  if (typeof s.movedIn === "object" && s.movedIn !== null && !Array.isArray(s.movedIn)) {
+    for (const [k, n] of Object.entries(s.movedIn as Record<string, unknown>).slice(-20)) {
+      if (/^[\w-]{1,40}$/.test(k)) out.movedIn[k] = count(n);
+    }
+  }
   if (s.v === 2) {
     // New in this update: friends play together, so bring the newest ones out.
     out.team = Object.keys(out.owned)
@@ -205,7 +224,14 @@ export function loadSave(): Save {
   }
 }
 
+/** A new save's own id, from the time and a random part. */
+export function newBorn(now = Date.now(), r = Math.random()): string {
+  return `${now.toString(36)}-${Math.floor(r * 36 ** 6).toString(36)}`;
+}
+
 export function storeSave(s: Save): void {
+  if (!s.born) s.born = newBorn();
+  s.rev++;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch {

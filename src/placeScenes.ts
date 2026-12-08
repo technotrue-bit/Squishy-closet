@@ -131,6 +131,7 @@ class Puffs {
     for (const it of this.items.filter((i) => i.life >= this.lifeSpan)) {
       this.group.remove(it.m);
       it.m.geometry.dispose();
+      (it.m.material as THREE.Material).dispose();
     }
     this.items = this.items.filter((i) => i.life < this.lifeSpan);
   }

@@ -5,7 +5,10 @@
 import { startMirror } from "./mirror";
 import { inApp, startNative } from "./native";
 
-(inApp() ? startNative() : startMirror())
+/** Never let a stuck bridge or a silent play page keep the game from starting. */
+const within = <T,>(p: Promise<T>, ms: number): Promise<T | void> => Promise.race([p, new Promise<void>((ok) => setTimeout(ok, ms))]);
+
+within(inApp() ? startNative() : startMirror(), 2500)
   .catch(() => {
     // Without the page's copy the game still starts, with what this browser kept.
   })

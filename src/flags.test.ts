@@ -39,3 +39,17 @@ describe("frame stats", () => {
     expect(f.report()).toMatchObject({ frames: 4, max: 10, hitches: 0 });
   });
 });
+
+describe("crash log", () => {
+  it("keeps the newest notes, trims long ones and skips quick repeats", async () => {
+    const { pushNote } = await import("./errors");
+    let list: { at: number; msg: string }[] = [];
+    for (let i = 0; i < 30; i++) list = pushNote(list, { at: i * 10_000, msg: `e${i}` });
+    expect(list.length).toBe(20);
+    expect(list[0].msg).toBe("e10");
+    list = pushNote(list, { at: 300_000, msg: "e29" });
+    expect(list.length).toBe(20);
+    list = pushNote(list, { at: 400_000, msg: "x".repeat(1000) });
+    expect(list[list.length - 1].msg.length).toBe(300);
+  });
+});

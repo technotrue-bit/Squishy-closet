@@ -89,6 +89,9 @@ import { GAME } from "./mirror";
 import { siteHome } from "./site";
 import { hideLoading } from "./loading";
 import { reportReady } from "./ready";
+import { noteError, watchErrors } from "./errors";
+
+watchErrors();
 
 const app = document.getElementById("app")!;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -98,6 +101,13 @@ let dpr = MAX_DPR;
 renderer.setPixelRatio(dpr);
 // Neutral tone mapping keeps the pastel colors true instead of graying them.
 renderer.toneMapping = THREE.NeutralToneMapping;
+// iOS can take the GPU away from a page in the background. Keep the save, and start fresh when it comes back
+// instead of showing a blank (or frozen) picture.
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  noteError("webgl context lost");
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => location.reload());
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
@@ -2002,7 +2012,11 @@ function stepPace(ms: number): void {
   pace.sum = 0;
   pace.n = 0;
   let next = dpr;
-  if (avg > 21 && dpr > 1) next = Math.max(1, +(dpr - 0.25).toFixed(2));
+  // iOS Low Power Mode caps the screen at 30 fps: steady ~33 ms frames are the cap, not a busy GPU, so a lower
+  // resolution would only blur the picture.
+  const r = frames.report();
+  const capped = r.p50 > 31 && r.p50 < 36 && r.p95 - r.p50 < 4;
+  if (avg > 21 && dpr > 1 && !capped) next = Math.max(1, +(dpr - 0.25).toFixed(2));
   else if (avg < 15 && dpr < MAX_DPR && ++pace.calm >= 4) {
     next = Math.min(MAX_DPR, +(dpr + 0.25).toFixed(2));
     pace.calm = 0;

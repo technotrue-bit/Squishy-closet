@@ -98,7 +98,7 @@ care, babies raised over a week, seasonal events.
 |---|---|---|---|
 | Perceived latency | HAVE | main.ts pointerdown dents the same frame and gives a contact haptic at once (flag feedbackLayers) | Contact squeak too. |
 | Optimistic UI | N/A | no server; local save (native.ts:79-100) | none |
-| Graceful degradation | PARTIAL | adaptive DPR main.ts stepPace; dt clamp; thumbs.ts:24-34 try/catch; no webglcontextlost handler | Handle GL context loss on iOS resume. |
+| Graceful degradation | HAVE | adaptive DPR; dt clamp; thumbs.ts try/catch; webglcontextlost keeps the page and reloads on restore (main.ts); boot never waits past 2.5 s (boot.ts) | none |
 | Progressive enhancement | HAVE | audio.ts:363-369 `navigator.vibrate?.`; native.ts:24-31 Capacitor only in app | none |
 | Skeleton screens / placeholders | PARTIAL | ui.ts:71 fixed 72 px thumb slots; empty img until rendered | Soft silhouette in empty slots. |
 | Instant feedback | HAVE | dent same frame; touches while dizzy or flying home now giggle and buzz at once (squishy.ts earlyTap) | none |
@@ -156,30 +156,30 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
-| Liveness | PARTIAL | timeouts on mirror (mirror.ts:14,71) and purchase (apple.ts:14,67); none on boot Preferences awaits (native.ts:80-88) | Race the boot read against ~2 s. |
+| Liveness | HAVE | boot.ts races the save restore against 2.5 s; mirror 1500 ms (mirror.ts:14); purchase timeouts (apple.ts:14,67) | Event-driven card queue (see Livelock). |
 | Deadlock freedom | N/A | one JS thread, no locks | Only risk is the unbounded boot await (Liveness). |
 | Livelock | PARTIAL | hat/grow-up queues poll `while (screen !== "closet" \|\| ui.busy)` (main.ts:564,604) | Event-driven wake. |
 | Starvation | N/A | single-threaded event loop, no competing workers | none |
 | Race conditions | HAVE | fixed this branch: `movingIn` blocks persist() during the 900 ms move-in reload (main.ts bringIn); press/hug ends always delivered (main.ts Gestures) | Keep tests on both. |
 | Linearizability | N/A | no concurrent ops; Preferences.set is fire-and-forget (native.ts:92) | Serialize Preferences writes per key. |
 | Serializability | N/A | no transactions | none |
-| Eventual consistency | PARTIAL + bug | max/union merge of three copies (move.ts:136-148; mirror.ts:29; native.ts:89) cannot represent spending: a stale copy brings spent boxes, cookies, opened mail and grown babies back | Earned/spent counters and opened keys. |
-| Idempotency | PARTIAL + bug | gift links idempotent (gift.ts:92-99); a move link reapplied after spending restores spent items (encodeSave drops giftsGot, move.ts:72) | Same fix as eventual consistency. |
+| Eventual consistency | HAVE | bug fixed: saves carry born+rev (save.ts); combineSaves keeps the newer copy whole for the same save, so stale mirrors/Preferences copies no longer bring back spent items (move.ts); tested in move.test.ts and fuzz.test.ts | none |
+| Idempotency | HAVE | bug fixed: movedIn records each other phone's rev, so a move link opened again gives nothing (move.ts combineSaves); gift links via giftsGot (gift.ts:92-99); property test in fuzz.test.ts | none |
 | Atomicity | HAVE | whole save is one setItem (save.ts:208-214); box open is one sync block | none |
 | Determinism | PARTIAL | logic takes an injected RNG (boxes, wishes); ~130 bare Math.random in visuals | One seeded RNG for game-state rolls. |
 | Fixed timestep | PARTIAL | variable dt clamped to 1/20 s (main.ts frame); springs substep at 120 Hz (squishy.ts:920-931) | Enough for a toy; keep. |
 | Floating-point determinism | N/A | no replay, lockstep or cross-device sim | none |
 | Large-world coordinates / origin rebasing | N/A | small room scenes near the origin | none |
-| Invariants | PARTIAL | parseSave normalizes caps, active∈owned, team⊂owned (save.ts:146-196) after every load/merge | Dev-only checkSave() after persist. |
+| Invariants | HAVE | parseSave normalizes every save (save.ts); fuzz.test.ts checkSave asserts caps, active∈owned, team⊂owned, unique babies/mail on fuzzed and merged saves | Runtime assert in test builds. |
 | Vacuously true | PARTIAL | checklist.test.ts asserts 308 terms exist (not an empty pass); CI never runs vite build | Add the build to CI. |
 
 ## Testing
 
 | term | status | evidence | opportunity |
 |---|---|---|---|
-| Fuzzing | MISSING | only one hostile case (move.test.ts:70-75) | Fuzz decodeSave/parseSave with random bytes. |
-| Property-based testing | PARTIAL | random loops without shrinking: unlock.test.ts:81, catalog.test.ts, babies.test.ts:100 | Merge properties: idempotent, spend-then-reimport gains nothing. |
-| Golden / snapshot tests | MISSING | no snapshots; poster.ts:38 posterSave is a ready fixture | Golden save fixtures v1-v7. |
+| Fuzzing | HAVE | fuzz.test.ts: 1000 seeded random/wild saves through parseSave, 200 broken move codes and gift links | Raise counts in a nightly run. |
+| Property-based testing | HAVE | fuzz.test.ts: merges never lose a squishy, keep every rule, give a phone's save once, and are identity on themselves (seeded; shown to fail without the fix) | Add shrinking (fast-check) if a failure is hard to read. |
+| Golden / snapshot tests | HAVE | fuzz.test.ts snapshot of the poster save format and an encode/decode round trip | Fixtures for older save versions. |
 | Regression gates | PARTIAL | .github/workflows/check.yml typecheck+vitest; checklist gate (this branch); bench/baseline.json p99 compare (scripts/bench.mjs) not yet in CI | Run the build and bench in CI. |
 
 ## Performance
@@ -190,7 +190,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Frame pacing | PARTIAL | frameStats.ts ring buffer (this branch); no alternation metric | Count long/short alternation. |
 | Percentile frame times (p99 / 1 % lows) | HAVE | frameStats.ts p50/p95/p99/1% low/hitches; window.__frames; ?flags=frameHud; scripts/bench.mjs | Record on a real iPhone. |
 | Hitches / stutter | PARTIAL | frameStats.ts hitch count; thumbs.ts:79-87 spreads work; no shader prewarm | Prewarm shaders; 1 thumbnail per frame. |
-| CPU-bound vs GPU-bound | MISSING + bug | no GPU timer; stepPace treats iOS Low Power 30 fps cap as GPU load and drops DPR (main.ts stepPace) | Detect a 30 fps cap; CPU section timings. |
+| CPU-bound vs GPU-bound | PARTIAL | bug fixed: stepPace no longer drops resolution for iOS Low Power Mode's steady 30 fps cap (main.ts stepPace uses frameStats p50/p95); no GPU timers on iOS WebKit | CPU section timings. |
 | Bandwidth-bound / fill-rate-bound | PARTIAL | adaptive DPR; MSAA at DPR 2 (main.ts:91-95) | Cap DPR ~1.5 on 3x phones. |
 | Draw calls | MISSING | renderer.info never read; ~216 meshes in placeScenes.ts | Log calls/triangles per place. |
 | State changes | PARTIAL | materials shared via once() (autumn.ts:322); many one-off materials | Share materials per colour. |
@@ -211,7 +211,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Time slicing / amortization | HAVE | thumbs 2/frame (thumbs.ts:79); face redraw on change (squishy.ts:1206); cheapSquash on friends | 1 thumbnail per frame. |
 | Job system / multithreading | MISSING | all deform on the main thread (squishy.ts:1360-1366) | Worker for friend deform, low priority. |
 | Data-oriented design / cache locality | PARTIAL | Float32Array grids, scratch vectors (squishy.ts:212-217,1388) | Fine. |
-| Memory pools / allocation-free frames | PARTIAL + bug | fx.ts:241-262 sprite+material per particle; Puffs never dispose materials (placeScenes.ts:132-134); frameStats ring is alloc-free | Pool sprites and puffs; fix the leak. |
+| Memory pools / allocation-free frames | PARTIAL | bug fixed: Puffs now dispose their materials (placeScenes.ts Puffs.update); frameStats ring is alloc-free; fx.ts:241-262 still makes a sprite+material per particle | Pool fx sprites. |
 | Dynamic resolution / upscaling | HAVE | main.ts stepPace steps DPR | Fix the Low Power misread. |
 | Variable rate shading (VRS) | N/A | not in WebGL2 | Substitute: lower DPR. |
 | Profiling / GPU timers | PARTIAL | frameStats HUD (?flags=frameHud) this branch; no GPU timers (unavailable on iOS WebKit) | Add renderer.info to the HUD. |
@@ -414,7 +414,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Look development | MISSING | no turntable; poster mode is closest | ?lookdev turntable per finish. |
 | Telemetry / heatmaps | PARTIAL | start time only via tag:game-ready (ready.ts:17-26), nothing personal | Aggregate counts only, Kids-category safe. |
 | Playtesting | MISSING | no playtest notes | Dated note per kid session. |
-| Crash reporting | PARTIAL | index.html error overlay only until loading ends; no context-loss handler | Local error ring, counts via the tag channel. |
+| Crash reporting | PARTIAL | errors.ts keeps the last 20 errors on the device (localStorage squishy-errors, window.__errors) for the whole session, tested; nothing is sent (kids' privacy) | Send a count only via the tag channel, after a Kids-category review. |
 | Bisecting regressions | PARTIAL | small numbered PRs + CI make `git bisect run npm run check` workable | Failing test first, then bisect. |
 | Visual regression testing | MISSING | no image diffs | Playwright poster screenshot with tolerance. |
 
@@ -422,24 +422,24 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 
 | status | terms |
 |---|---|
-| HAVE (of which 0 behind a switch that is off) | 83 |
-| PARTIAL | 75 |
-| MISSING | 49 |
+| HAVE (of which 0 behind a switch that is off) | 91 |
+| PARTIAL | 70 |
+| MISSING | 46 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
-Bugs found while auditing: 5.
+Bugs found while auditing: 1.
 
 | section | HAVE | PARTIAL | MISSING | N/A |
 |---|---|---|---|---|
 | Game feel | 21 | 3 | 1 | 12 |
 | Fun and motivation | 19 | 9 | 1 | 3 |
-| Responsiveness | 4 | 4 | 0 | 1 |
+| Responsiveness | 5 | 3 | 0 | 1 |
 | Interface | 11 | 6 | 1 | 0 |
 | Multiplayer | 1 | 1 | 0 | 14 |
-| Systems correctness | 2 | 8 | 0 | 6 |
-| Testing | 0 | 2 | 2 | 0 |
-| Performance | 4 | 12 | 8 | 7 |
+| Systems correctness | 6 | 4 | 0 | 6 |
+| Testing | 3 | 1 | 0 | 0 |
+| Performance | 4 | 13 | 7 | 7 |
 | Light | 2 | 4 | 5 | 14 |
 | Shadows and darkness | 0 | 2 | 4 | 5 |
 | Materials and surfaces | 9 | 3 | 6 | 7 |
