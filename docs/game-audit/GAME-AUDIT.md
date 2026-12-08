@@ -245,7 +245,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Photometric lights / IES profiles | N/A | stylised art direction, no real fixtures | none |
 | Light clustering / tiled lighting | N/A | 3-4 lights, forward | none |
 | Emissive surfaces | PARTIAL | glow only (halloween.ts:1139, autumn.ts:1251); island PointLight in October (island.ts:172) | Additive ground pool under lanterns. |
-| Caustics | MISSING | none | Scrolling caustic texture in the bath. |
+| Caustics | PARTIAL | bath water carries a drifting caustic net as an emissive map (bath.ts causticTex, update); flag caustics; from the play camera it is mostly hidden by the squishy and suds (bench capture) | Project the pattern onto the tub floor where it shows. |
 | Physically based sun and sky intensity | N/A | stylised, hand-tuned per place (scene.ts:203-206) by design | none |
 
 ## Shadows and darkness
@@ -423,8 +423,8 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | status | terms |
 |---|---|
 | HAVE (of which 0 behind a switch that is off) | 116 |
-| PARTIAL | 57 |
-| MISSING | 34 |
+| PARTIAL | 58 |
+| MISSING | 33 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -440,7 +440,7 @@ Bugs found while auditing: 1.
 | Systems correctness | 7 | 3 | 0 | 6 |
 | Testing | 3 | 1 | 0 | 0 |
 | Performance | 6 | 13 | 5 | 7 |
-| Light | 2 | 4 | 5 | 14 |
+| Light | 2 | 5 | 4 | 14 |
 | Shadows and darkness | 0 | 2 | 4 | 5 |
 | Materials and surfaces | 10 | 3 | 5 | 7 |
 | Reflections | 1 | 1 | 1 | 3 |

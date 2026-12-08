@@ -11,6 +11,41 @@ import { tinyWitchHat } from "./halloween";
 import { tinyBeanie } from "./autumn";
 import type { Dress } from "./season";
 import * as sfx from "./audio";
+import { flag } from "./flags";
+
+/**
+ * A tileable caustic pattern: the bright wavy net that sunlight makes through moving water. Drawn once on a canvas
+ * from overlapping soft rings; it drifts over the bath water as an emissive glow.
+ */
+function causticTex(): THREE.CanvasTexture {
+  const n = 256;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = n;
+  const c = cv.getContext("2d")!;
+  c.fillStyle = "#000";
+  c.fillRect(0, 0, n, n);
+  c.globalCompositeOperation = "lighter";
+  c.lineWidth = 3;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) {
+    const x = rnd() * n;
+    const y = rnd() * n;
+    const r = 18 + rnd() * 30;
+    c.strokeStyle = `rgba(255,255,255,${0.18 + rnd() * 0.2})`;
+    // Draw each ring in all nine tiles around so the texture wraps without a seam.
+    for (const dx of [-n, 0, n])
+      for (const dy of [-n, 0, n]) {
+        c.beginPath();
+        c.ellipse(x + dx, y + dy, r, r * (0.7 + rnd() * 0.3), rnd() * Math.PI, 0, Math.PI * 2);
+        c.stroke();
+      }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2.2, 2.2);
+  return t;
+}
 
 export type BathStep = "fill" | "scrub" | "rinse" | "dry";
 export const BATH_STEPS: readonly BathStep[] = ["fill", "scrub", "rinse", "dry"];
@@ -317,6 +352,12 @@ export class Bath {
     this.stream = mesh(this.tubBody, new THREE.CylinderGeometry(0.035, 0.05, 1, 10, 1, true), new THREE.MeshStandardMaterial({ color: "#bfefff", transparent: true, opacity: 0.6, roughness: 0.05 }));
     this.stream.visible = false;
     this.waterMat = new THREE.MeshStandardMaterial({ color: "#9fe0ff", roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false });
+    if (flag("caustics")) {
+      // Light dancing in the water: a soft caustic net drifting slowly over it.
+      this.waterMat.emissive = new THREE.Color("#e8fbff");
+      this.waterMat.emissiveMap = causticTex();
+      this.waterMat.emissiveIntensity = 0.32;
+    }
     this.water = mesh(this.tubBody, new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), this.waterMat);
     this.water.renderOrder = 1;
     // Suds round the edge of the water.
@@ -640,6 +681,12 @@ export class Bath {
   update(dt: number, now: number): void {
     this.now = now;
     if (this.phase === "off") return;
+    const caustic = this.waterMat.emissiveMap;
+    if (caustic) {
+      // Two slow drifts at different speeds, so the net seems to wobble instead of slide.
+      caustic.offset.set(Math.sin(now * 0.21) * 0.3 + now * 0.012, Math.cos(now * 0.17) * 0.3 + now * 0.008);
+      caustic.rotation = Math.sin(now * 0.09) * 0.25;
+    }
     this.t += dt;
     const sq = this.squishy;
     switch (this.phase) {

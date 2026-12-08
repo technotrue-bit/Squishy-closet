@@ -43,6 +43,8 @@ export const FLAG_DEFAULTS = {
   music: true,
   /** Outside autumn and Halloween, a place's own props squash and say something when tapped. */
   plainPokes: true,
+  /** Light dancing in the bath water (a drifting caustic pattern). */
+  caustics: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;
