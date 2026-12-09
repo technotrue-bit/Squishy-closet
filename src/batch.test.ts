@@ -41,3 +41,26 @@ describe("static batching of floor decals", () => {
     expect(after.max.distanceTo(before.max)).toBeLessThan(1e-6);
   });
 });
+
+describe("merging a prop's parts", () => {
+  it("leaves one mesh per material, in the same place, under the same group", async () => {
+    const { mergeByMaterial } = await import("./batch");
+    const { snowman } = await import("./seasonLook");
+    const s = snowman(0.9);
+    s.position.set(3, 0, -2);
+    s.updateMatrixWorld(true);
+    // Precise (vertex) boxes: a rotated part's quick box is looser than its vertices.
+    const before = new THREE.Box3().setFromObject(s, true);
+    let parts = 0;
+    s.traverse((o) => (o as THREE.Mesh).isMesh && parts++);
+    const n = mergeByMaterial(s);
+    expect(parts).toBeGreaterThan(10);
+    expect(n).toBe(5);
+    expect(s.children.length).toBe(5);
+    s.updateMatrixWorld(true);
+    const after = new THREE.Box3().setFromObject(s, true);
+    expect(after.min.distanceTo(before.min)).toBeLessThan(1e-5);
+    expect(after.max.distanceTo(before.max)).toBeLessThan(1e-5);
+    expect(s.scale.x).toBeCloseTo(0.9);
+  });
+});

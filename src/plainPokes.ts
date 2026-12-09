@@ -22,7 +22,7 @@ const LINES: Record<PlaceId, string[]> = {
   city: ["Beep beep!", "Hello city!", "Ding ding!", "Zoom!", "Wow, so tall!"],
 };
 
-const SKIP_NAMES = new Set(["ground", "sea", "wall", "sky", "sun", "isle"]);
+const SKIP_NAMES = new Set(["ground", "sea", "wall", "sky", "sun", "isle", "snow", "petals", "decals"]);
 
 export interface Size {
   x: number;
@@ -98,7 +98,8 @@ export function plainPokes(
       // A new tap restarts the bounce from the prop's own resting size.
       if (best.p.t < 0) best.p.base.copy(best.p.obj.scale);
       best.p.t = 0;
-      last = pickLine(LINES[id], last, Math.random());
+      // Season props (seasonLook.ts) carry their own lines.
+      last = pickLine((best.p.obj.userData.lines as string[] | undefined) ?? LINES[id], last, Math.random());
       return { at: best.at, say: last, boo: false };
     },
     update(dt) {

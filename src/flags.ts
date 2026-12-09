@@ -53,6 +53,8 @@ export const FLAG_DEFAULTS = {
   sss: true,
   /** A soft shadow under each prop standing on the floor, so nothing looks pasted on. */
   contactShadows: true,
+  /** Winter and spring dress the places: snowmen, pines, presents and snow; blossoms, flowers and butterflies. */
+  seasonLook: true,
   /** Frame time numbers on screen (for testing on a phone). */
   frameHud: false,
 } as const;

@@ -63,3 +63,36 @@ export function batchDecals(group: THREE.Group): { merged: number; batches: numb
   }
   return { merged, batches };
 }
+
+/**
+ * Merges one prop's parts that share a material into a single mesh each (a snowman: 14 parts, 5 materials, 5 draw
+ * calls). The prop's own group, position and scale stay, so it still bounces as one when tapped. Returns how many
+ * meshes it has after.
+ */
+export function mergeByMaterial(prop: THREE.Group): number {
+  prop.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(prop.matrixWorld).invert();
+  const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+  prop.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    const geo = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+    const plain = geo.index ? geo.toNonIndexed() : geo;
+    const key = `${m.material.uuid}|${Object.keys(plain.attributes).sort().join(",")}`;
+    const b = buckets.get(key) ?? { mat: m.material, geos: [], meshes: [] };
+    b.geos.push(plain);
+    b.meshes.push(m);
+    buckets.set(key, b);
+  });
+  let out = 0;
+  for (const b of buckets.values()) {
+    const one = b.geos.length > 1 ? mergeGeometries(b.geos, false) : b.geos[0];
+    if (!one) continue;
+    for (const m of b.meshes) m.removeFromParent();
+    prop.add(new THREE.Mesh(one, b.mat));
+    out++;
+  }
+  // Empty helper groups left behind are dropped.
+  for (const c of [...prop.children]) if (!(c as THREE.Mesh).isMesh && c.children.length === 0) prop.remove(c);
+  return out;
+}

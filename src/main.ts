@@ -92,6 +92,7 @@ import { hideLoading } from "./loading";
 import { reportReady } from "./ready";
 import { noteError, watchErrors } from "./errors";
 import { PhotoMode } from "./photo";
+import { lookFor } from "./seasonLook";
 
 watchErrors();
 
@@ -1511,7 +1512,7 @@ const ui = new Ui(
   thumbs,
   save.sound,
 );
-ui.season(dressFor(today()));
+ui.season(dressFor(today()), flag("seasonLook") ? lookFor(today()) : null);
 ui.setTray(save.trayDown, false);
 
 // ---- bath time ----------------------------------------------------------
@@ -2168,9 +2169,9 @@ function stepPrewarm(now: number): void {
 }
 
 /** The tune for today: the season's when it has one. */
-function songNow(): "plain" | "autumn" | "halloween" {
+function songNow(): "plain" | "autumn" | "halloween" | "winter" | "spring" {
   const d = dressFor(today());
-  return d ?? "plain";
+  return d ?? (flag("seasonLook") ? lookFor(today()) : null) ?? "plain";
 }
 
 /** Photo mode (photo.ts): the camera button shows only in the closet with nothing open. */
@@ -2210,6 +2211,37 @@ const sections = new Sections();
 (window as unknown as { __sections: Sections }).__sections = sections;
 /** Compiled shader programs so far (for the prewarm check in scripts/firstvisit.mjs). */
 (window as unknown as { __programs: () => number }).__programs = () => renderer.info.programs?.length ?? 0;
+/**
+ * Season props in the place shown now (scripts/seasons.mjs): where each is on screen in this camera, and how close it
+ * stands to the nearest spot friends work or rest at.
+ */
+(window as unknown as { __seasonProps: () => unknown[] }).__seasonProps = () => {
+  const p = placeScene(placeId);
+  const out: { x: number; z: number; onScreen: boolean; nearest: number }[] = [];
+  for (const o of p.group.children) {
+    if (!o.userData.lines) continue;
+    const v = o.position.clone().setY(0.4).project(camera);
+    const busy = [...p.spots.map((s) => s.at), ...p.wander, p.box.at];
+    const nearest = Math.min(...busy.map((b) => Math.hypot(b.x - o.position.x, b.z - o.position.z)));
+    out.push({ x: o.position.x, z: o.position.z, onScreen: Math.abs(v.x) < 0.92 && v.y > -0.55 && v.y < 0.9 && v.z < 1, nearest: Math.round(nearest * 100) / 100 });
+  }
+  return out;
+};
+/** For placing props: is each point on screen, and how far from friends' spots and from solid things (scripts). */
+(window as unknown as { __probe: (pts: [number, number][]) => unknown[] }).__probe = (pts) => {
+  const p = placeScene(placeId);
+  const busy = [...p.spots.map((s) => s.at), ...p.wander, p.box.at];
+  return pts.map(([x, z]) => {
+    const v = new THREE.Vector3(x, 0.4, z).project(camera);
+    return {
+      x,
+      z,
+      onScreen: Math.abs(v.x) < 0.92 && v.y > -0.55 && v.y < 0.9,
+      friend: Math.round(Math.min(...busy.map((b) => Math.hypot(b.x - x, b.z - z))) * 100) / 100,
+      solid: Math.round(Math.min(...p.solids.map((q) => Math.hypot(q.x - x, q.z - z) - q.r)) * 100) / 100,
+    };
+  });
+};
 /** Draw calls and triangles in the last frame (for scripts/drawcalls.mjs). */
 (window as unknown as { __draws: () => { calls: number; triangles: number } }).__draws = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
 const frameHud = flag("frameHud") ? document.body.appendChild(Object.assign(document.createElement("div"), { className: "frame-hud" })) : null;
@@ -2375,7 +2407,7 @@ syncTeam();
 syncBabies();
 ui.setMail(save.inbox.length);
 if (poster) {
-  ui.poster(dressFor(today()));
+  ui.poster(dressFor(today()), flag("seasonLook") ? lookFor(today()) : null);
   setScreen("closet");
 } else setScreen("title");
 requestAnimationFrame(frame);

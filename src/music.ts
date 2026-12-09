@@ -2,7 +2,7 @@
 // seed always give the same tune, every note sits in the mood's scale, and phrases end on the home note so a
 // loop never sounds cut off. audio.ts plays it quietly under everything else.
 
-export type MusicMood = "plain" | "autumn" | "halloween" | "bath";
+export type MusicMood = "plain" | "autumn" | "halloween" | "bath" | "winter" | "spring";
 
 export interface Note {
   /** Beat it starts on, from 0. */
@@ -22,6 +22,10 @@ const SCALES: Record<MusicMood, { root: number; steps: number[]; bpm: number }> 
   autumn: { root: 440, steps: [0, 3, 5, 7, 10], bpm: 76 },
   // A friendly spooky colour: minor with a raised sixth (dorian) on D.
   halloween: { root: 587.33, steps: [0, 2, 3, 7, 9], bpm: 92 },
+  // Winter: slow and twinkly, major pentatonic on G, like a snow globe.
+  winter: { root: 783.99, steps: [0, 2, 4, 7, 9], bpm: 70 },
+  // Spring: bright and skipping, a major scale with no fourth on F.
+  spring: { root: 698.46, steps: [0, 2, 4, 7, 9, 11], bpm: 96 },
   // Bubbly and high for bath time.
   bath: { root: 698.46, steps: [0, 2, 4, 7, 9], bpm: 100 },
 };

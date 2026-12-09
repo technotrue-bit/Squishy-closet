@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { plainPokes } from "./plainPokes";
 import { batchDecals } from "./batch";
 import { groundContacts } from "./contact";
+import { dressLook, lookFor } from "./seasonLook";
 import { flag } from "./flags";
 import { canvasTex, HOME_BOX_SCALE, LID_R, LID_REST, STEAMER_R } from "./scene";
 import { placeById, type JobDef, type PlaceId } from "./places";
@@ -1468,6 +1469,9 @@ export function placeScene(id: PlaceId): PlaceScene {
     const dress = dressFor(today());
     if (dress === "halloween") dressPlace(p);
     else if (dress === "autumn") dressAutumn(p);
+    // Winter and spring bring their own props, snow or petals, sky and light (seasonLook.ts).
+    const look = dress ? null : lookFor(today());
+    if (look && flag("seasonLook")) dressLook(p, look);
     // A soft shadow under every prop standing on the floor (contact.ts), then small flat things on the floor are
     // drawn together, one draw call per look (batch.ts).
     if (flag("contactShadows")) groundContacts(p.group, [...p.spots.map((s) => s.at), p.box.at]);

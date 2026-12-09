@@ -77,7 +77,7 @@ care, babies raised over a week, seasonal events.
 | Player agency | HAVE | save.ts keeps owned, names, hats, jobs, babies, care | Decorations that stay put. |
 | Player expression | HAVE | naming (ui.ts:1777), hats, who is out | Decorate the squishy's box. |
 | Sandbox / toybox | HAVE | free play after the tutorial | none |
-| Environmental storytelling | PARTIAL | job props (placeScenes.ts), seasonal dress | Small story traces in places. |
+| Environmental storytelling | PARTIAL | job props show progress (placeScenes.ts); seasonal dress all year: autumn, Halloween, winter and spring props in every place (autumn.ts, halloween.ts, seasonLook.ts) | Small story traces (an unfinished snowman, a picnic left behind). |
 | Ambient life | HAVE | visitors.ts:1-5; friends.ts; autumn squirrel and leaves | Idle animals in the plain season. |
 | Points of interest density | HAVE | friends, visitors, babies, seasonal pokes, and tappable props in every place all year (plainPokes.ts) | none |
 | Weenies / landmarks | PARTIAL | maps to island places: island.ts:97-106 eight named places, title screen only | Make the island places tappable to travel. |
@@ -88,9 +88,9 @@ care, babies raised over a week, seasonal events.
 | Diegetic UI | HAVE | dirt.ts mud; baby thought bubbles; job props | none |
 | Social presence | PARTIAL | gift.ts squishy mail links, no server | Show the gift arriving in the world. |
 | Collections / completionism | HAVE | ui.ts:1831-1915 Book counts and set bars | "Next to find" hint. |
-| Daily rhythm / day-night routines | PARTIAL | care.ts, dirt.ts daily; season.ts; no time-of-day light | Evening light and sleepy squishies at bedtime. |
+| Daily rhythm / day-night routines | PARTIAL | daily care and mud reset by day (care.ts, dirt.ts); the places now change through all four seasons (season.ts, seasonLook.ts) with their own music (music.ts winter/spring); no time-of-day lighting yet | Evening light and sleepy squishies at bedtime. |
 | Photo mode | HAVE | photo.ts: camera button in the closet; snaps the 3D frame with every button left out; instant-photo card with Save on the web and hold-to-save in the app, nothing shared; scripts/photo.mjs checks a real picture comes back; flag photo | Poses and stickers; owner decision on a share sheet. |
-| Replayability | HAVE | daily care, babies, visitors, seasons, sets | Winter and spring dress (content stops Dec 21). |
+| Replayability | HAVE | daily care, babies, visitors, sets; and now every season looks different: winter (snowmen, snowy pines, presents, snow) and spring (blossom trees, flowers, butterflies, petals) join autumn and Halloween (seasonLook.ts, tested; every place captured in both by scripts/seasons.mjs); summer stays as the places are | A summer look (sandcastles, fireflies). |
 
 ## Responsiveness
 
@@ -288,7 +288,7 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | Decals | HAVE | face patch with polygonOffset (squishy.ts:229-243); mud bits (squishy.ts:394) | Keep. |
 | Weathering / wear masks | PARTIAL | gameplay mud (dirt.ts) | none |
 | Wetness / puddles | HAVE | squishy.ts setWet: smoother roughness and fuller clearcoat in the bath and for 20 s after, drying out (uniforms only, no recompile); main.ts frame; flag wet | Wet footprints on the floor. |
-| Snow / dust accumulation | MISSING | none | Snow mask for a winter dress. |
+| Snow / dust accumulation | PARTIAL | winter: snow caps on every pine tier and patches of snow on the ground (seasonLook.ts snowyPine, snowPatch); existing props stay snow-free | A world-normal snow mask on place props in winter. |
 | Texel density | PARTIAL | face 1024x512 next to 256 textures | Halve faces on non-hero squishies. |
 | Virtual texturing | N/A | tiny texture set | none |
 | Scanned / photogrammetry materials | N/A | stylised art | none |
@@ -423,8 +423,8 @@ All N/A by owner decision (single player, no server). Mapped forms are noted.
 | status | terms |
 |---|---|
 | HAVE (of which 0 behind a switch that is off) | 122 |
-| PARTIAL | 58 |
-| MISSING | 27 |
+| PARTIAL | 59 |
+| MISSING | 26 |
 | N/A for this game | 101 |
 | **total** | **308** |
 
@@ -442,7 +442,7 @@ Bugs found while auditing: 1.
 | Performance | 7 | 14 | 3 | 7 |
 | Light | 2 | 5 | 4 | 14 |
 | Shadows and darkness | 1 | 1 | 4 | 5 |
-| Materials and surfaces | 11 | 3 | 4 | 7 |
+| Materials and surfaces | 11 | 4 | 3 | 7 |
 | Reflections | 1 | 1 | 1 | 3 |
 | Sky, air and water | 1 | 2 | 4 | 6 |
 | Camera | 3 | 4 | 1 | 7 |

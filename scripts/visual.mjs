@@ -29,7 +29,9 @@ await new Promise((ok, fail) => {
 });
 
 const SCENES = [
-  { name: "spring-beach", date: "2027-03-10T12:00:00", query: "?poster" },
+  { name: "winter", date: "2027-01-15T12:00:00", query: "?poster" },
+  { name: "spring", date: "2027-04-15T12:00:00", query: "?poster" },
+  { name: "summer", date: "2027-07-15T12:00:00", query: "?poster" },
   { name: "autumn", date: "2026-11-10T12:00:00", query: "?poster" },
   { name: "halloween", date: "2026-10-31T12:00:00", query: "?poster" },
 ];

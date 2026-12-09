@@ -5,7 +5,7 @@ the audit changes in the same PR, and `npm run check` keeps the ledger honest.
 
 ## Status
 
-- **Done in this branch:** Phase 0, then G1, G2, G5, G6, G7, G9, W1, W5, L3 and L5.
+- **Done in this branch:** Phase 0, then G1, G2, G3, G5, G6, G7, G9, W1, W2 (decals), W5, L2, L3, L4 (contact shadows), L5, C1, C2 (winter and spring), C4 (local) and C5 (lookdev).
 - **Partly done:** G3 (reduced motion is everywhere now; the one-finger hug and volume slider are still open)
   and W2 (draw calls are now measured on the HUD but not reduced yet).
 - `GAME-AUDIT.md` is always the current truth.

@@ -7,7 +7,7 @@ import { shadowTex } from "./scene";
 
 /** True for something standing on the floor that is a prop, not the floor, the sea or a wall. */
 export function standsOnFloor(min: THREE.Vector3, size: THREE.Vector3, name: string): boolean {
-  if (["ground", "sea", "wall", "sky", "sun", "isle", "decals"].includes(name)) return false;
+  if (["ground", "sea", "wall", "sky", "sun", "isle", "decals", "snow", "petals"].includes(name)) return false;
   const foot = Math.max(size.x, size.z);
   return min.y < 0.06 && min.y > -0.2 && size.y > 0.15 && foot > 0.2 && foot < 4;
 }

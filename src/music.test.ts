@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { beatsPerLoop, melody, scaleHz, type MusicMood } from "./music";
 
-const MOODS: MusicMood[] = ["plain", "autumn", "halloween", "bath"];
+const MOODS: MusicMood[] = ["plain", "autumn", "halloween", "bath", "winter", "spring"];
 
 describe("music box", () => {
   it("is the same tune for the same mood and seed, and a different one for another seed", () => {

@@ -16,6 +16,7 @@ import type { Thumbs } from "./thumbs";
 import { FREE_PLACES, inFreeGame, placeOpen, squishyOpen, type FullWhy } from "./unlock";
 import type { BuyResult } from "./payments";
 import type { Dress } from "./season";
+import { LOOK_GREETING, type Look } from "./seasonLook";
 import { membersOf, type SetProgress } from "./sets";
 import qrcode from "qrcode-generator";
 
@@ -684,19 +685,21 @@ export class Ui {
   }
 
   /** The poster for the game card: every button hidden, just the logo (and the season's greeting) over the place. */
-  poster(dress: Dress): void {
+  poster(dress: Dress, look: Look | null = null): void {
     this.root.classList.add("poster");
     // Which look this is, for TrueAIGaming's card job: it retakes the card only when this changes.
-    document.documentElement.dataset.dress = dress ?? "plain";
+    document.documentElement.dataset.dress = dress ?? look ?? "plain";
     const logo = document.createElement("div");
     logo.className = "poster-logo";
-    logo.innerHTML = `Aurora's World${dress ? `<small>${dress === "halloween" ? "Happy Halloween! 🎃" : "Happy Fall! 🍂"}</small>` : ""}`;
+    const hello = dress === "halloween" ? "Happy Halloween! 🎃" : dress === "autumn" ? "Happy Fall! 🍂" : look ? LOOK_GREETING[look] : "";
+    logo.innerHTML = `Aurora's World${hello ? `<small>${hello}</small>` : ""}`;
     this.root.appendChild(logo);
   }
 
   /** The title says Happy Halloween all October, and Happy Fall the rest of fall. */
-  season(dress: Dress): void {
-    this.root.querySelector(".title .logo small")!.textContent = dress === "halloween" ? "Happy Halloween!" : dress === "autumn" ? "Happy Fall! 🍂" : "Squishy Island";
+  season(dress: Dress, look: Look | null = null): void {
+    this.root.querySelector(".title .logo small")!.textContent =
+      dress === "halloween" ? "Happy Halloween!" : dress === "autumn" ? "Happy Fall! 🍂" : look ? LOOK_GREETING[look] : "Squishy Island";
   }
 
   /** Care (and the bath inside it) can start once the tutorial is done. */

@@ -20,13 +20,14 @@ await new Promise((ok, fail) => {
   setTimeout(() => fail(new Error("preview did not start")), 20000);
 });
 
-const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off,wet:off,pools:off,spatial:off,prewarm:off,photo:off,music:off,plainPokes:off,caustics:off,batching:off,oneFingerHug:off,sss:off,contactShadows:off";
+const OFF = "hitstop:off,apexHang:off,trauma:off,inputBuffer:off,touchMagnet:off,feedbackLayers:off,soundVariation:off,voiceLimit:off,reverb:off,ambience:off,softImage:off,vignette:off,impactFrame:off,wet:off,pools:off,spatial:off,prewarm:off,photo:off,music:off,plainPokes:off,caustics:off,batching:off,oneFingerHug:off,sss:off,contactShadows:off,seasonLook:off";
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = false;
-for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"], ["spring", ""]]) {
+for (const [name, flags] of [["on", ""], ["off", OFF], ["calm", "frameHud"], ["spring", ""], ["winter", ""]]) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: false, reducedMotion: name === "calm" ? "reduce" : "no-preference" });
-  // A spring day: no seasonal dress, so the places' own props are the things to tap.
-  if (name === "spring") await page.clock.install({ time: new Date("2027-03-10T12:00:00") });
+  // A spring and a winter day: the season's own props (and the places' own) are the things to tap.
+  if (name === "spring") await page.clock.install({ time: new Date("2027-04-10T12:00:00") });
+  if (name === "winter") await page.clock.install({ time: new Date("2027-01-10T12:00:00") });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   // A shader that fails to compile only shows up as a console error, so those count too.
