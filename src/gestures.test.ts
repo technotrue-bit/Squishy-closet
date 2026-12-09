@@ -79,3 +79,28 @@ describe("gestures", () => {
     expect(types()).toEqual([]);
   });
 });
+
+describe("one-finger hug", () => {
+  it("a long, still press melts into a hug, and lifting the finger ends it", async () => {
+    const { Gestures, HUG_HOLD_MS } = await import("./gestures");
+    const seen: string[] = [];
+    const g = new Gestures((e) => e.type !== "look" && e.type !== "pressHold" && seen.push(e.type), { hugHoldMs: HUG_HOLD_MS });
+    g.down(1, 100, 100, 0, true);
+    for (let t = 0; t <= HUG_HOLD_MS + 50; t += 16) g.update(t);
+    g.up(1, 100, 100, HUG_HOLD_MS + 400);
+    expect(seen).toEqual(["touch", "pressStart", "pressEnd", "hugStart", "hugEnd"]);
+  });
+
+  it("stays a plain squeeze when the hold is shorter, or when it is turned off", async () => {
+    const { Gestures, HUG_HOLD_MS } = await import("./gestures");
+    for (const opts of [{ hugHoldMs: HUG_HOLD_MS }, {}]) {
+      const seen: string[] = [];
+      const g = new Gestures((e) => e.type !== "look" && e.type !== "pressHold" && seen.push(e.type), opts);
+      g.down(1, 100, 100, 0, true);
+      const until = "hugHoldMs" in opts ? HUG_HOLD_MS - 100 : HUG_HOLD_MS * 3;
+      for (let t = 0; t <= until; t += 16) g.update(t);
+      g.up(1, 100, 100, until + 20);
+      expect(seen).toEqual(["touch", "pressStart", "pressEnd"]);
+    }
+  });
+});

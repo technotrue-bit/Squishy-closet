@@ -113,3 +113,61 @@ describe("move to a new phone", () => {
     expect(moveLink("a1abc", app, "", false)).toBe("https://trueaigaming.com/play.html?id=squishy-closet#move=a1abc");
   });
 });
+
+describe("copies of the same save never bring back what was spent", () => {
+  /** One phone's save at two moments: `then` is an old copy (a stale mirror, or an old move link). */
+  function timeline() {
+    const then = fullSave();
+    then.born = "phone-a";
+    then.rev = 5;
+    then.boxes = 3;
+    then.cookies = 4;
+    then.spookyBoxes = 2;
+    then.inbox = [{ key: "g1", id: CATALOG[5].id, mood: "bouncy" }];
+    const now = structuredClone(then);
+    now.rev = 9;
+    now.boxes = 0;
+    now.cookies = 1;
+    now.spookyBoxes = 0;
+    now.inbox = [];
+    now.babies = now.babies.slice(1);
+    return { then: parseSave(JSON.stringify(then)), now: parseSave(JSON.stringify(now)) };
+  }
+
+  it("keeps the newer copy whichever side it is on", () => {
+    const { then, now } = timeline();
+    for (const merged of [combineSaves(now, then).save, combineSaves(then, now).save]) {
+      expect(merged.boxes).toBe(0);
+      expect(merged.cookies).toBe(1);
+      expect(merged.spookyBoxes).toBe(0);
+      expect(merged.inbox).toEqual([]);
+      expect(merged.babies.length).toBe(now.babies.length);
+      expect(merged.rev).toBe(9);
+    }
+  });
+
+  it("gives a move link from another phone once, however often it is opened", () => {
+    const { now: other } = timeline();
+    other.boxes = 2;
+    const mine = freshSave();
+    mine.born = "phone-b";
+    mine.rev = 1;
+    const first = combineSaves(mine, other);
+    expect(first.added).toBeGreaterThan(0);
+    expect(first.save.boxes).toBe(2);
+    // Spend the boxes, then open the same link again.
+    const spent = first.save;
+    spent.boxes = 0;
+    const again = combineSaves(spent, other);
+    expect(again.added).toBe(0);
+    expect(again.save.boxes).toBe(0);
+  });
+
+  it("still combines two saves from before copies were numbered", () => {
+    const a = fullSave();
+    const b = freshSave();
+    b.boxes = 4;
+    expect(a.born).toBe("");
+    expect(combineSaves(a, b).save.boxes).toBe(4);
+  });
+});

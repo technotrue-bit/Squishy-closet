@@ -9,12 +9,16 @@
 // doing all four brings a small present. Everything stays on this device.
 
 import * as THREE from "three";
-import { Gestures, type GestureEvent } from "./gestures";
+import { Gestures, HUG_HOLD_MS, type GestureEvent } from "./gestures";
 import { Squishy, type Bounds } from "./squishy";
 import { buildStage, BASKET_FLOOR, BASKET_WALL, canvasTex, LID_CLOSED, LID_REST } from "./scene";
 import { buildIsland, islandCast } from "./island";
 import { isPoster, posterSave } from "./poster";
 import { Effects } from "./fx";
+import { FrameStats, Sections } from "./frameStats";
+import { flag } from "./flags";
+import { magnetOffsets, Trauma } from "./juice";
+import { buzzFor } from "./haptics";
 import { Ui, type HandMove, type Screen, type ShelfState, type UiHandlers } from "./ui";
 import { Thumbs } from "./thumbs";
 import { CATALOG, defById, type SquishyDef } from "./catalog";
@@ -49,8 +53,8 @@ import { dirtOf, muddyWords } from "./dirt";
 import * as sfx from "./audio";
 import { BOTTOM_Y } from "./bao";
 import { fitCamera, flyBounds, swayCamera, groundView } from "./view";
-import { placeScene } from "./placeScenes";
-import { hatsEarned, placeById, type PlaceId } from "./places";
+import { placeBuilt, placeScene } from "./placeScenes";
+import { hatsEarned, PLACE_IDS, placeById, type PlaceId } from "./places";
 import { boxHat, hatById, spookyHat } from "./hats";
 import { claimSet, progressOf, SETS, setsToReward, type SetPresent } from "./sets";
 import { Crew } from "./friends";
@@ -86,6 +90,11 @@ import { GAME } from "./mirror";
 import { siteHome } from "./site";
 import { hideLoading } from "./loading";
 import { reportReady } from "./ready";
+import { noteError, watchErrors } from "./errors";
+import { PhotoMode } from "./photo";
+import { lookFor } from "./seasonLook";
+
+watchErrors();
 
 const app = document.getElementById("app")!;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -95,14 +104,23 @@ let dpr = MAX_DPR;
 renderer.setPixelRatio(dpr);
 // Neutral tone mapping keeps the pastel colors true instead of graying them.
 renderer.toneMapping = THREE.NeutralToneMapping;
+// iOS can take the GPU away from a page in the background. Keep the save, and start fresh when it comes back
+// instead of showing a blank (or frozen) picture.
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  noteError("webgl context lost");
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => location.reload());
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
+if (flag("vignette")) app.appendChild(Object.assign(document.createElement("div"), { className: "vignette" }));
 
 /** The poster for TrueAIGaming's game card (see poster.ts): a made-up collection that is never saved. */
 const poster = isPoster(location.search);
 const save = poster ? posterSave(dressFor(today()), Date.now()) : loadSave();
 sfx.setSound(save.sound);
+sfx.setVolume(save.volume, save.musicVolume);
 const stage = buildStage(renderer);
 const island = buildIsland(today());
 const fx = new Effects();
@@ -119,8 +137,10 @@ let trayT = trayK;
 let keepAsked = false;
 /** Set once the game is up, so finished sets in the Book are checked on every save from then on. */
 let setsReady = false;
+/** Set while a moved-in collection is saved and the page restarts, so play in that moment can't write over it. */
+let movingIn = false;
 const persist = () => {
-  if (poster) return;
+  if (poster || movingIn) return;
   storeSave(save);
   if (setsReady) checkSets();
   // Once there is something to lose, ask the browser to keep it.
@@ -140,7 +160,7 @@ const STEPS: { id: string; text: string; sub: string; move: HandMove }[] = [
   { id: "pet", text: "Pet me!", sub: "Slide your finger across", move: "pet" },
   { id: "tickle", text: "Tickle me!", sub: "Rub fast back and forth", move: "tickle" },
   { id: "flick", text: "Toss me!", sub: "Flick me up high", move: "toss" },
-  { id: "hug", text: "Hug me!", sub: "Hold with two fingers", move: "hug" },
+  { id: "hug", text: "Hug me!", sub: flag("oneFingerHug") ? "Hold me still for a long time, or with two fingers" : "Hold with two fingers", move: "hug" },
 ];
 const STEP_LOVE = 20;
 /** After the tutorial, point at the Open button until the next box is opened. */
@@ -263,10 +283,49 @@ function openSpooky(): void {
 // ---- the squishy ------------------------------------------------------
 
 const startDef: SquishyDef = (save.active && defById(save.active)) || CATALOG[0];
+/**
+ * The impact frame: one soft, pale ring on the floor where a hard toss lands, gone in about a tenth of a second.
+ * One mesh, reused, so it never allocates.
+ */
+const impactRing = (() => {
+  const mat = new THREE.MeshBasicMaterial({ color: "#fff4fa", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 40), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.visible = false;
+  mesh.renderOrder = 2;
+  let left = 0;
+  let size = 1;
+  return {
+    mesh,
+    show(at: THREE.Vector3, k: number) {
+      mesh.position.set(at.x, 0.01, at.z);
+      size = 0.8 + k * 0.6;
+      left = 0.12;
+      mesh.visible = true;
+    },
+    step(dt: number) {
+      if (left <= 0) return;
+      left -= dt;
+      const t = 1 - Math.max(0, left) / 0.12;
+      mesh.scale.setScalar(size * (1 + t * 0.6));
+      mat.opacity = 0.55 * (1 - t);
+      if (left <= 0) mesh.visible = false;
+    },
+  };
+})();
+stage.scene.add(impactRing.mesh);
+/** Camera bump on hard landings (trauma², settles to zero). Never with reduced motion. */
+const trauma = new Trauma();
+const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const calmMotion = () => !!stillMotion?.matches;
 const squishy = new Squishy(startDef, {
   fx: (kind, at, count) => fx.emit(kind, at, count),
   love: (n) => {
     if (screen === "closet") giveLove(n);
+  },
+  impact: (k) => {
+    if (flag("trauma")) trauma.add(k * 0.6);
+    if (flag("impactFrame") && k > 0.45) impactRing.show(squishy.group.position, k);
   },
   did: (a) => {
     if (!save.tried.includes(a)) {
@@ -548,6 +607,21 @@ function tapBaby(key: string): void {
 
 /** Babies a week old grow up, one card each. */
 let growQueue = Promise.resolve();
+/**
+ * Resolves on the first frame the closet is showing, no card is open and no finger is down, so a card never opens
+ * under a finger mid-squish. Checked once per frame (no timers).
+ */
+const freeWaiters: Array<() => void> = [];
+function whenFree(): Promise<void> {
+  return new Promise((ok) => freeWaiters.push(ok));
+}
+function wakeFree(): void {
+  if (!freeWaiters.length || screen !== "closet" || ui.busy || fingers.size || photo?.open) return;
+  // One card at a time: the next waiter gets its turn after this one's card closes.
+  freeWaiters.shift()!();
+}
+/** A card that throws must not stop every card after it. */
+const keepGoing = (e: unknown) => noteError(`card: ${String((e as Error)?.message ?? e)}`);
 function checkGrowUp(): void {
   const grown = growUp(save, Date.now());
   if (!grown.length) return;
@@ -558,8 +632,8 @@ function checkGrowUp(): void {
   for (const g of grown) {
     const def = defById(g.baby.kind);
     if (!def) continue;
-    growQueue = growQueue.then(async () => {
-      while (screen !== "closet" || ui.busy) await new Promise((r) => setTimeout(r, 500));
+    growQueue = growQueue.catch(keepGoing).then(async () => {
+      await whenFree();
       sfx.chime(true);
       fx.emit("sparkle", squishy.topPoint(), 10);
       await ui.card({ def, name: nameOf(save, def.id), mood: g.mood, grew: true, stars: g.joined ? 5 : undefined });
@@ -598,8 +672,8 @@ function showNewHat(id: string): void {
   const hat = hatById(id);
   if (!hat) return;
   ui.newHat(true);
-  hatQueue = hatQueue.then(async () => {
-    while (screen !== "closet" || ui.busy) await new Promise((r) => setTimeout(r, 400));
+  hatQueue = hatQueue.catch(keepGoing).then(async () => {
+    await whenFree();
     sfx.chime(true);
     const wear = await ui.hatCard(id, hat.name);
     if (wear) wearHat(id);
@@ -625,8 +699,8 @@ function showSetDone(p: SetPresent): void {
   const hat = hatById(p.set.hat);
   if (!hat) return;
   if (p.newHat) ui.newHat(true);
-  hatQueue = hatQueue.then(async () => {
-    while (screen !== "closet" || ui.busy) await new Promise((r) => setTimeout(r, 400));
+  hatQueue = hatQueue.catch(keepGoing).then(async () => {
+    await whenFree();
     sfx.chime(true);
     fx.emit("sparkle", squishy.topPoint(), 14);
     const wear = await ui.setCard(p.set.name, p.set.hat, hat.name, p.stars, p.cookies);
@@ -665,6 +739,10 @@ function goPlace(id: PlaceId, quiet = false): void {
   visitors.setPlace(p);
   nursery.setPlace();
   ui.setJobs(save.jobs[id] ?? 0);
+  ui.setPlace(id);
+  sfx.setAmbience(id);
+  sfx.setMusic(songNow());
+  softenImage(stage.scene);
   if (!quiet) {
     sfx.whoosh();
     sfx.chime(false);
@@ -1363,6 +1441,13 @@ const ui = new Ui(
     ...fullHandlers(),
     place: () => placeId,
     zoom: () => save.zoom,
+    volumes: () => ({ sounds: save.volume, music: save.musicVolume }),
+    setVolumes: (sounds, music) => {
+      save.volume = sounds;
+      save.musicVolume = music;
+      sfx.setVolume(sounds, music);
+      persist();
+    },
     setZoom: (z) => {
       save.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
       persist();
@@ -1427,7 +1512,7 @@ const ui = new Ui(
   thumbs,
   save.sound,
 );
-ui.season(dressFor(today()));
+ui.season(dressFor(today()), flag("seasonLook") ? lookFor(today()) : null);
 ui.setTray(save.trayDown, false);
 
 // ---- bath time ----------------------------------------------------------
@@ -1483,12 +1568,17 @@ function startBath(): void {
   setScreen("bath");
   ui.bathStep(-1, "Bath time!", `In you hop, ${nameOf(save, save.active)}!`);
   bath.start();
+  sfx.setRoom("bath");
+  sfx.setMusic("bath");
+  softenImage(stage.scene);
 }
 
 /** Out of the bath and back on the floor; a whole bath earns love (and the first one, a shower cap). */
 function endBath(clean: boolean): void {
   if (screen !== "bath") return;
   bath.stop();
+  sfx.setRoom(null);
+  sfx.setMusic(songNow());
   squishy.basket.r = 0;
   squishy.placeAt(FLOOR_HOME);
   squishy.hello();
@@ -1624,6 +1714,46 @@ function toScreen(p: THREE.Vector3): { x: number; y: number } {
   return { x: ((s.x + 1) / 2) * window.innerWidth, y: ((1 - s.y) / 2) * window.innerHeight };
 }
 /** Touches near the bun count too, so small fingers don't miss. */
+/**
+ * Free image wins, once per material: dithering so soft skies and fog never band, alpha-to-coverage so cut-out
+ * leaves get soft edges under MSAA, and anisotropic filtering so floors and the sea stay sharp at a slant.
+ */
+const softened = new WeakSet<THREE.Material>();
+function softenImage(root: THREE.Object3D): void {
+  if (!flag("softImage")) return;
+  const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (softened.has(m)) continue;
+      softened.add(m);
+      m.dithering = true;
+      if (m.alphaTest > 0) m.alphaToCoverage = true;
+      const map = (m as THREE.MeshStandardMaterial).map;
+      if (map && map.anisotropy < aniso) {
+        map.anisotropy = aniso;
+        map.needsUpdate = true;
+      }
+      m.needsUpdate = true;
+    }
+  });
+}
+
+/** Tries the touch spot, then rings around it, so small things are easy to hit. Leaves `ray` aimed at the hit. */
+const MAGNET = magnetOffsets(26);
+function magnet<T>(x: number, y: number, test: () => T | null): T | null {
+  const offsets = flag("touchMagnet") ? MAGNET : MAGNET.slice(0, 1);
+  for (const [dx, dy] of offsets) {
+    ndc.set(((x + dx) / window.innerWidth) * 2 - 1, -((y + dy) / window.innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = test();
+    if (hit) return hit;
+  }
+  ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return null;
+}
 function nearSquishy(x: number, y: number): THREE.Vector3 | null {
   const direct = hitSquishy(x, y);
   if (direct) return direct;
@@ -1643,7 +1773,9 @@ const dirAt = (x: number, y: number) => {
 const playing = () => screen === "closet" && !ui.busy;
 
 const gestures = new Gestures((e: GestureEvent) => {
-  if (!playing()) return;
+  // A press or hug that started before a card opened must still end, or the squishy stays squashed (and hug hearts keep
+  // coming) behind the card.
+  if (!playing() && e.type !== "pressEnd" && e.type !== "hugEnd") return;
   switch (e.type) {
     case "look": {
       const c = squishy.group.position.clone();
@@ -1686,7 +1818,7 @@ const gestures = new Gestures((e: GestureEvent) => {
       squishy.hugEnd();
       break;
   }
-});
+}, { hugHoldMs: flag("oneFingerHug") ? HUG_HOLD_MS : undefined });
 
 const canvas = renderer.domElement;
 const nowMs = () => performance.now();
@@ -1737,22 +1869,26 @@ canvas.addEventListener("pointerdown", (e) => {
   }
   if (!hitSquishy(e.clientX, e.clientY)) {
     ray.setFromCamera(ndc, camera);
-    // Babies first: they're small and right in front.
-    const n = nursery.hit(ray);
+    // Babies first: they're small and right in front. A finger landing near one (not quite on it) still counts.
+    const n = magnet(e.clientX, e.clientY, () => nursery.hit(ray));
     if (n) {
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
+      const side = (e.clientX / window.innerWidth) * 2 - 1;
       if (n.kind === "sleeper") void foundBaby();
-      else tapBaby(n.key);
+      else sfx.heardAt(side, () => tapBaby(n.key));
       return;
     }
-    const f = crew.hit(ray);
+    const f = magnet(e.clientX, e.clientY, () => crew.hit(ray));
     if (f) {
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       const h = ray.intersectObject(f.sq.mesh, false)[0];
-      crew.tap(f, h?.point ?? f.sq.topPoint());
+      sfx.heardAt((e.clientX / window.innerWidth) * 2 - 1, () => crew.tap(f, h?.point ?? f.sq.topPoint()));
       return;
     }
     const v = visitors.hit(ray);
     if (v) {
-      visitors.tap(v);
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
+      sfx.heardAt((e.clientX / window.innerWidth) * 2 - 1, () => visitors.tap(v));
       return;
     }
     // Halloween decorations play back: ghosts say boo, jack-o'-lanterns hop. In autumn leaves fly and pumpkins hop.
@@ -1760,9 +1896,10 @@ canvas.addEventListener("pointerdown", (e) => {
     if (pk) {
       if (pk.boo) sfx.boo(0.9 + Math.random() * 0.4);
       else {
-        sfx.boing(1.1);
-        if (!pk.leaves) fx.emit("candy", pk.at, 3);
+        sfx.boing(pk.plain ? 0.9 + Math.random() * 0.4 : 1.1);
+        if (!pk.leaves && !pk.plain) fx.emit("candy", pk.at, 3);
       }
+      if (flag("feedbackLayers")) sfx.vibrate(buzzFor("friend"));
       fx.emit(pk.boo ? "smoke" : "sparkle", pk.at, 4);
       giveLove(1);
       ui.toast(pk.say, 1300);
@@ -1770,7 +1907,11 @@ canvas.addEventListener("pointerdown", (e) => {
     }
   }
   canvas.setPointerCapture(e.pointerId);
+  // Still dizzy or hopping home after a toss: the touch is heard now and played when it gets home.
+  if (!squishy.isHome && nearSquishy(e.clientX, e.clientY)) squishy.earlyTap(dirAt(e.clientX, e.clientY));
   const onBody = squishy.isHome && nearSquishy(e.clientX, e.clientY) !== null;
+  // Feel the contact the moment the finger lands, not on lift-off.
+  if (onBody && flag("feedbackLayers")) sfx.vibrate(buzzFor("contact", 0, squishy.def.soft));
   if (onBody) squishy.yawTarget = 0;
   if (onBody) {
     const dir = fingerDir(e.clientX, e.clientY);
@@ -1854,7 +1995,7 @@ function stepSpooky(r: Reveal, dt: number, now: number): void {
   }
   if (r.phase === "waiting" || (r.phase === "popping" && r.t < 0.38)) {
     r.shake = Math.max(0, r.shake - dt * 1.6);
-    const s = r.shake;
+    const s = r.shake * (calmMotion() ? 0.35 : 1);
     lid.position.copy(PUMPKIN_LID_CLOSED.pos);
     lid.position.y += Math.abs(Math.sin(now * 19)) * 0.1 * s;
     lid.rotation.set(Math.cos(now * 31) * 0.05 * s, 0, Math.sin(now * 38) * 0.08 * s);
@@ -1902,7 +2043,7 @@ function stepReveal(dt: number, now: number): void {
   } else if (r.phase === "waiting" || (r.phase === "popping" && r.t < 0.38)) {
     placeLid(1, 0);
     r.shake = Math.max(0, r.shake - dt * 1.6);
-    const s = r.shake;
+    const s = r.shake * (calmMotion() ? 0.35 : 1);
     lid.rotation.z = Math.sin(now * 38) * 0.06 * s;
     lid.rotation.x = Math.cos(now * 31) * 0.04 * s;
     lid.position.y += Math.abs(Math.sin(now * 19)) * 0.08 * s;
@@ -1970,7 +2111,11 @@ function stepPace(ms: number): void {
   pace.sum = 0;
   pace.n = 0;
   let next = dpr;
-  if (avg > 21 && dpr > 1) next = Math.max(1, +(dpr - 0.25).toFixed(2));
+  // iOS Low Power Mode caps the screen at 30 fps: steady ~33 ms frames are the cap, not a busy GPU, so a lower
+  // resolution would only blur the picture.
+  const r = frames.report();
+  const capped = r.p50 > 31 && r.p50 < 36 && r.p95 - r.p50 < 4;
+  if (avg > 21 && dpr > 1 && !capped) next = Math.max(1, +(dpr - 0.25).toFixed(2));
   else if (avg < 15 && dpr < MAX_DPR && ++pace.calm >= 4) {
     next = Math.min(MAX_DPR, +(dpr + 0.25).toFixed(2));
     pace.calm = 0;
@@ -2002,17 +2147,128 @@ function stepGrowClock(dt: number): void {
   }
 }
 
+/**
+ * Shader prewarm: in a quiet moment (title screen, or the closet with no finger down and nothing opening), build
+ * the next place not built yet and compile its shaders in the background, one place every 1.5 s. A first visit
+ * then swaps in a ready place instead of stalling on shader compiles.
+ */
+let warmAt = 2;
+let warming = false;
+function stepPrewarm(now: number): void {
+  if (!flag("prewarm") || warming || now < warmAt || fingers.size || reveal || ship) return;
+  const id = PLACE_IDS.find((p) => !placeBuilt(p) && placeOpen(p, hasFull(save.owned)));
+  if (!id) return;
+  warmAt = now + 1.5;
+  const p = placeScene(id);
+  softenImage(p.group);
+  warming = true;
+  renderer
+    .compileAsync(p.group, camera, stage.scene)
+    .catch((e: unknown) => noteError(`prewarm ${id}: ${String(e)}`))
+    .finally(() => (warming = false));
+}
+
+/** The tune for today: the season's when it has one. */
+function songNow(): "plain" | "autumn" | "halloween" | "winter" | "spring" {
+  const d = dressFor(today());
+  return d ?? (flag("seasonLook") ? lookFor(today()) : null) ?? "plain";
+}
+
+/** Photo mode (photo.ts): the camera button shows only in the closet with nothing open. */
+const photo =
+  flag("photo") && !poster
+    ? new PhotoMode({
+        snap: () => {
+          // Draw this frame now and read it back before the browser clears it.
+          renderer.render(stage.scene, camera);
+          try {
+            return renderer.domElement.toDataURL("image/jpeg", 0.9);
+          } catch {
+            return null;
+          }
+        },
+        shutter: () => {
+          sfx.pop();
+          sfx.vibrate(12);
+        },
+        covered: (on) => {
+          crew.paused = on || screen !== "closet";
+          visitors.paused = crew.paused;
+          nursery.paused = crew.paused;
+          if (on) fingersUp();
+        },
+        inApp: inApp(),
+      })
+    : null;
+
 let glimmerAt = 0;
 let last = performance.now();
+/** Frame times for the benchmark and the on-screen numbers (?flags=frameHud). */
+const frames = new FrameStats();
+(window as unknown as { __frames: FrameStats }).__frames = frames;
+/** CPU time per part of the frame (window.__sections; the frameHud shows the biggest). */
+const sections = new Sections();
+(window as unknown as { __sections: Sections }).__sections = sections;
+/** Compiled shader programs so far (for the prewarm check in scripts/firstvisit.mjs). */
+(window as unknown as { __programs: () => number }).__programs = () => renderer.info.programs?.length ?? 0;
+/**
+ * Season props in the place shown now (scripts/seasons.mjs): where each is on screen in this camera, and how close it
+ * stands to the nearest spot friends work or rest at.
+ */
+(window as unknown as { __seasonProps: () => unknown[] }).__seasonProps = () => {
+  const p = placeScene(placeId);
+  const out: { x: number; z: number; onScreen: boolean; nearest: number }[] = [];
+  for (const o of p.group.children) {
+    if (!o.userData.lines) continue;
+    const v = o.position.clone().setY(0.4).project(camera);
+    const busy = [...p.spots.map((s) => s.at), ...p.wander, p.box.at];
+    const nearest = Math.min(...busy.map((b) => Math.hypot(b.x - o.position.x, b.z - o.position.z)));
+    out.push({ x: o.position.x, z: o.position.z, onScreen: Math.abs(v.x) < 0.92 && v.y > -0.55 && v.y < 0.9 && v.z < 1, nearest: Math.round(nearest * 100) / 100 });
+  }
+  return out;
+};
+/** For placing props: is each point on screen, and how far from friends' spots and from solid things (scripts). */
+(window as unknown as { __probe: (pts: [number, number][]) => unknown[] }).__probe = (pts) => {
+  const p = placeScene(placeId);
+  const busy = [...p.spots.map((s) => s.at), ...p.wander, p.box.at];
+  return pts.map(([x, z]) => {
+    const v = new THREE.Vector3(x, 0.4, z).project(camera);
+    return {
+      x,
+      z,
+      onScreen: Math.abs(v.x) < 0.92 && v.y > -0.55 && v.y < 0.9,
+      friend: Math.round(Math.min(...busy.map((b) => Math.hypot(b.x - x, b.z - z))) * 100) / 100,
+      solid: Math.round(Math.min(...p.solids.map((q) => Math.hypot(q.x - x, q.z - z) - q.r)) * 100) / 100,
+    };
+  });
+};
+/** Draw calls and triangles in the last frame (for scripts/drawcalls.mjs). */
+(window as unknown as { __draws: () => { calls: number; triangles: number } }).__draws = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+const frameHud = flag("frameHud") ? document.body.appendChild(Object.assign(document.createElement("div"), { className: "frame-hud" })) : null;
+let hudAt = 0;
 let hugHearts = 0;
 function frame(): void {
   const t = performance.now();
   stepPace(t - last);
+  frames.add(t - last);
+  if (frameHud && t > hudAt) {
+    hudAt = t + 500;
+    const r = frames.report();
+    const ri = renderer.info.render;
+    const top = Object.entries(sections.report())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([k, v]) => `${k} ${v}`)
+      .join(" ");
+    frameHud.textContent = `p50 ${r.p50} p99 ${r.p99} 1%low ${r.low1}fps dpr ${dpr} · calls ${ri.calls} tris ${(ri.triangles / 1000).toFixed(0)}k · progs ${renderer.info.programs?.length ?? 0} · ${top}`;
+  }
   const dt = Math.min(1 / 20, (t - last) / 1000);
   last = t;
   const now = t / 1000;
   thumbs.step();
+  stepPrewarm(now);
   if (screen === "title") {
+    photo?.show(false);
     island.update(dt, now);
     renderer.render(island.scene, island.camera);
     drawn();
@@ -2023,21 +2279,41 @@ function frame(): void {
   stepReveal(dt, now);
   stepShip(dt, now);
   bath.update(dt, now);
+  sections.start("squishy");
   squishy.update(dt, now, bounds);
+  sections.stop("squishy");
   const place = placeScene(placeId);
+  sections.start("place");
   place.update(dt, now);
+  sections.stop("place");
   if (screen === "closet") {
+    sections.start("friends");
     crew.update(dt, now, bounds);
+    sections.stop("friends");
+    sections.start("visitors");
     visitors.update(dt, now, bounds);
+    sections.stop("visitors");
+    sections.start("babies");
     nursery.update(dt, now, bounds);
+    sections.stop("babies");
     stepBabies(dt);
     stepWants(dt);
     stepGrowClock(dt);
     stepMail(dt);
   }
   stepTray(dt);
-  const sway = place.sway(now);
+  // Reduced motion keeps the boat's roll and bob (and any shake) out of the camera.
+  const sway = calmMotion() ? { roll: 0, bob: 0 } : place.sway(now);
   swayCamera(camera, sway.roll, sway.bob);
+  trauma.step(dt);
+  impactRing.step(dt);
+  if (trauma.value > 0 && !calmMotion()) {
+    const sh = trauma.shake(now);
+    camera.position.x += sh.x;
+    camera.position.y += sh.y;
+    camera.rotateZ(sh.roll);
+    camera.updateMatrixWorld();
+  }
   if (popScale < 1) {
     popScale = Math.min(1, popScale + dt * 2.4);
     const k = popScale;
@@ -2054,12 +2330,18 @@ function frame(): void {
     }
   }
   stepHints();
+  wakeFree();
+  photo?.show(screen === "closet" && !ui.busy && !reveal && !ship && !tutorialStep() && !photo.open);
   // Glitter and gold squishies give off the odd soft glimmer, and so does one fresh from the bath.
+  // Fresh from the bath: glossy and wet, drying over the first 20 seconds.
+  if (flag("wet")) squishy.setWet(screen === "bath" ? 1 : Math.min(1, Math.max(0, (freshUntil - 20 - now) / 20)));
   if (screen === "closet" && squishy.group.visible && (squishy.def.finish === "glitter" || squishy.def.finish === "gold" || now < freshUntil) && now > glimmerAt) {
     glimmerAt = now + 1.2 + Math.random() * 1.6;
     fx.emit("glimmer", squishy.topPoint(), 1);
   }
+  sections.start("fx");
   fx.update(dt);
+  sections.stop("fx");
   if (basketAway >= 0) {
     basketAway += dt;
     const k = Math.min(1, basketAway / 0.35);
@@ -2092,7 +2374,10 @@ function frame(): void {
     stage.shadow.scale.setScalar(s);
     (stage.shadow.material as THREE.MeshBasicMaterial).opacity = s;
   }
+  sections.start("render");
   renderer.render(stage.scene, camera);
+  sections.stop("render");
+  sections.endFrame();
   drawn();
   requestAnimationFrame(frame);
 }
@@ -2122,7 +2407,7 @@ syncTeam();
 syncBabies();
 ui.setMail(save.inbox.length);
 if (poster) {
-  ui.poster(dressFor(today()));
+  ui.poster(dressFor(today()), flag("seasonLook") ? lookFor(today()) : null);
   setScreen("closet");
 } else setScreen("title");
 requestAnimationFrame(frame);
@@ -2132,6 +2417,7 @@ requestAnimationFrame(frame);
 /** Adds the other phone's collection to this one, then starts again so every screen shows it. */
 function bringIn(other: Save): void {
   const { save: both, added } = combineSaves(save, other);
+  movingIn = true;
   storeSave(both);
   keepStorage();
   ui.toast(added ? `${added} new ${added === 1 ? "squishy" : "squishies"}!` : "All here!", 1400);

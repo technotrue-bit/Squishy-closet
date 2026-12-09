@@ -14,6 +14,9 @@ import * as sfx from "./audio";
 import { MOODS, type Mood } from "./personality";
 import { FLY_PLANE_Z } from "./view";
 import { DUST_FROM, FLY_FROM, flyAt, makeFly, mudPins } from "./dirt";
+import { apexGravity, easeInOut, Hitstop, impactStrength, InputBuffer } from "./juice";
+import { flag } from "./flags";
+import { buzzFor, strokeTickDue, type Touch } from "./haptics";
 
 class Spring {
   x = 0;
@@ -44,6 +47,8 @@ export interface SquishyEvents {
   love(amount: number): void;
   /** The squishy did one of the starter actions (for the hint bar). */
   did(action: "tap" | "hold" | "pet" | "flick" | "tickle" | "hug"): void;
+  /** A hard landing, 0..1 (for camera trauma). */
+  impact?(strength: number): void;
 }
 
 /** How high the bun's middle sits above its resting surface. */
@@ -170,6 +175,14 @@ export class Squishy {
   private tilt = new Spring(45, 7);
   private hopY = 0;
   private hopV = 0;
+  /** Crouching before a hop: a second hop asked for now waits instead of boosting this one. */
+  private crouching = false;
+  /** A hop asked for mid-air, played on landing (jump buffering). */
+  private hopQueued = 0;
+  /** A short freeze when a squish pops or a toss lands hard. */
+  private stop = new Hitstop();
+  /** A tap that landed while it was still dizzy or hopping home, played when it gets there. */
+  private early = new InputBuffer<THREE.Vector3>(2.5);
 
   private mode: Mode = "home";
   readonly home = new THREE.Vector3();
@@ -202,6 +215,9 @@ export class Squishy {
   private tickles: number[] = [];
   private lastPurr = 0;
   private strokeLove = 0;
+  /** Pixels petted since the last soft tick, and when the last squeeze tick was. */
+  private strokeTickPx = 0;
+  private pressTickAt = 0;
   private now = 0;
   private zzAt = 0;
 
@@ -324,7 +340,10 @@ export class Squishy {
     this.glow = f === "glow";
     this.material?.dispose();
     const m = new THREE.MeshPhysicalMaterial(base);
+    this.dry = { roughness: m.roughness, clearcoat: m.clearcoat, clearcoatRoughness: m.clearcoatRoughness };
+    this.wetK = 0;
     if (f === "glitter" || f === "gold") addGlitter(m, this.time, new THREE.Color(def.sparkle ?? "#ffffff"));
+    if (flag("sss")) addSoftGlow(m, new THREE.Color(def.blush ?? def.color));
     this.material = m;
     this.mesh.material = m;
 
@@ -707,6 +726,25 @@ export class Squishy {
     if (this.interacted()) return;
   }
 
+  private dry = { roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.25 };
+  private wetK = 0;
+  /** 0 dry .. 1 just out of the bath: smoother, glossier coat. Only touches uniforms, never recompiles. */
+  setWet(k: number): void {
+    const w = Math.round(Math.min(1, Math.max(0, k)) * 50) / 50;
+    if (w === this.wetK) return;
+    this.wetK = w;
+    const m = this.material;
+    m.roughness = this.dry.roughness * (1 - 0.55 * w);
+    m.clearcoat = this.dry.clearcoat + (1 - this.dry.clearcoat) * w;
+    m.clearcoatRoughness = this.dry.clearcoatRoughness * (1 - 0.7 * w);
+  }
+
+  /** A buzz for this touch from the haptics table, lighter for softer squishies (switch feedbackLayers). */
+  private haptic(t: Touch, k = 0, legacyMs = 0): void {
+    if (flag("feedbackLayers")) sfx.vibrate(buzzFor(t, k, this.def.soft));
+    else if (legacyMs) sfx.vibrate(legacyMs);
+  }
+
   tap(dir: THREE.Vector3): void {
     if (this.mode !== "home") return;
     if (this.interacted()) return;
@@ -728,7 +766,7 @@ export class Squishy {
       this.ev.love(1);
     }
     this.talk = 0.8;
-    sfx.vibrate(10);
+    this.haptic("tap", 0, 10);
     this.ev.did("tap");
   }
 
@@ -739,7 +777,8 @@ export class Squishy {
     this.slowRise = 0;
     this.dentDir.copy(dir);
     sfx.squeak(this.pitch * 0.8, 0.22, 0.3);
-    sfx.vibrate(15);
+    this.haptic("pressStart", 0, 15);
+    this.pressTickAt = this.now;
   }
 
   pressHold(held: number): void {
@@ -748,6 +787,11 @@ export class Squishy {
     // The dent under each finger does most of the squish; the whole bun gives a little.
     this.squash.target = 0.05 + (this.feel.squashMax - 0.05) * k;
     this.setExpr("squeeze", 0.2);
+    // A soft tick every fifth of a second, firmer as the squeeze goes deeper.
+    if (k > 0 && k < 1 && this.now - this.pressTickAt > 0.2) {
+      this.pressTickAt = this.now;
+      this.haptic("pressTick", k);
+    }
     if (held > 0.6) this.ev.did("hold");
   }
 
@@ -758,6 +802,9 @@ export class Squishy {
     this.dent.target = 0;
     // A long squish rises back slowly, like a real slow-rise squishy.
     this.slowRise = held > 0.45 ? this.feel.riseTime : 0;
+    // Hold the squashed pose for a beat as the finger lets go, so the release reads.
+    if (held > 0.45) this.stop.hit(0.05);
+    this.haptic("release", held > 0.45 ? 1 : 0);
     if (this.slowRise > 0) sfx.sigh(this.pitch);
     else sfx.squeak(this.pitch * 1.1, 0.1, 0.25);
     this.setExpr("happy", 1.2);
@@ -779,6 +826,11 @@ export class Squishy {
         sfx.purr(0.6);
       }
       this.strokeLove += Math.hypot(dx, dy);
+      this.strokeTickPx += Math.hypot(dx, dy);
+      if (strokeTickDue(this.strokeTickPx)) {
+        this.strokeTickPx = 0;
+        this.haptic("strokeTick");
+      }
       if (this.strokeLove > 140) {
         this.strokeLove = 0;
         this.ev.love(2);
@@ -800,6 +852,7 @@ export class Squishy {
     this.tickles.push(this.now);
     this.setExpr("giggle", 0.9);
     sfx.giggle(this.pitch);
+    this.haptic("tickle");
     this.turn.v += (Math.random() < 0.5 ? -1 : 1) * 5;
     this.squash.v += 1.2;
     this.ev.love(3);
@@ -838,6 +891,7 @@ export class Squishy {
     this.setExpr("surprised", 0.8);
     sfx.whoosh();
     sfx.squeak(this.pitch * 1.3, 0.2, 0.3);
+    this.haptic("flick");
     this.ev.did("flick");
   }
 
@@ -850,6 +904,7 @@ export class Squishy {
     this.squash.target = 0.1;
     this.dent.target = 0;
     sfx.squeak(this.pitch * 0.9, 0.3, 0.25);
+    this.haptic("hug");
     this.ev.did("hug");
   }
 
@@ -901,12 +956,32 @@ export class Squishy {
   }
 
   private hop(v: number): void {
-    if (this.hopY > 0.01) return;
+    if (this.hopY > 0.01 || this.crouching) {
+      // Already in the air (or about to be): remember one hop for the landing instead of dropping it, and never
+      // let two requests in the same crouch stack into a double boost.
+      if (flag("inputBuffer")) this.hopQueued = Math.max(this.hopQueued, v);
+      return;
+    }
+    this.crouching = true;
     this.squash.v += 2; // crouch first
     setTimeout(() => {
+      this.crouching = false;
       this.hopV = v * (0.7 + this.mood.hop * 0.3);
       this.squash.v -= 2.5;
     }, 90);
+  }
+
+  /**
+   * A touch while it is dizzy or hopping home after a toss. Dizzy ends at once (it heard you) and the tap is kept,
+   * then played as soon as it is home, so no touch is ever ignored.
+   */
+  earlyTap(dir: THREE.Vector3): void {
+    if (this.mode === "home" || this.mode === "fly" || !flag("inputBuffer")) return;
+    this.early.push(dir.clone(), this.now);
+    if (this.mode === "dizzy") this.modeTime = Math.max(this.modeTime, 1.8);
+    this.squash.v += 0.6;
+    sfx.giggle(this.pitch);
+    sfx.vibrate(8);
   }
 
   private setExpr(e: Expression, seconds: number): void {
@@ -921,9 +996,11 @@ export class Squishy {
     this.now = now;
     this.time.value = now;
     this.frameDt = dt;
-    const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
-    const h = dt / steps;
-    for (let s = 0; s < steps; s++) this.stepPhysics(h, bounds);
+    // Hitstop holds the body still for a few frames; the face and idle keep going so it never looks stuck.
+    const pdt = flag("hitstop") ? this.stop.scale(dt) : dt;
+    const steps = Math.max(1, Math.ceil(pdt / (1 / 120)));
+    const h = pdt / steps;
+    if (pdt > 0) for (let s = 0; s < steps; s++) this.stepPhysics(h, bounds);
     this.stepIdle(dt);
     this.stepFace(dt);
     this.rebuild(geometry);
@@ -958,7 +1035,7 @@ export class Squishy {
     if (this.mode !== "fly") this.tilt.step(dt);
     // Hop
     if (this.hopY > 0 || this.hopV !== 0) {
-      this.hopV -= GRAVITY * dt;
+      this.hopV -= GRAVITY * apexGravity(this.hopV, flag("apexHang")) * dt;
       this.hopY += this.hopV * dt;
       if (this.hopY <= 0) {
         const impact = -this.hopV;
@@ -966,6 +1043,11 @@ export class Squishy {
         this.hopV = 0;
         this.squash.v += Math.min(5, impact * 0.9);
         if (impact > 2) sfx.thud(impact / 8);
+        if (this.hopQueued) {
+          const v = this.hopQueued;
+          this.hopQueued = 0;
+          this.hop(v);
+        }
       }
     }
     for (const w of this.d.waves) w.age += dt;
@@ -998,8 +1080,10 @@ export class Squishy {
           if (!this.retQuiet) sfx.squeak(this.pitch * (1 + 0.08 * k), 0.08, 0.2);
         }
         const p = this.group.position;
-        p.x = THREE.MathUtils.lerp(this.returnFrom.x, this.home.x, t);
-        p.z = THREE.MathUtils.lerp(this.returnFrom.z, this.home.z, t);
+        // Each hop eases off and lands softly instead of gliding at one speed.
+        const along = t >= 1 ? 1 : (k + easeInOut(local)) / hops;
+        p.x = THREE.MathUtils.lerp(this.returnFrom.x, this.home.x, along);
+        p.z = THREE.MathUtils.lerp(this.returnFrom.z, this.home.z, along);
         const baseY = THREE.MathUtils.lerp(this.returnFrom.y, this.home.y, t);
         p.y = baseY + (t >= 1 ? 0 : Math.sin(Math.PI * local) * (this.retHeight + (this.retQuiet ? 0 : 0.35) * (k === hops - 1 ? 1 : 0)));
         if (t >= 1) {
@@ -1012,6 +1096,9 @@ export class Squishy {
           }
           const then = this.retThen;
           this.retThen = null;
+          // A tap that came while it was on the way plays now.
+          const early = this.early.take(this.now);
+          if (early) setTimeout(() => this.tap(early), 60);
           this.retQuiet = false;
           this.retHops = 3;
           this.retTime = 0.48;
@@ -1027,7 +1114,7 @@ export class Squishy {
     const p = this.group.position;
     this.modeTime += dt;
     p.z += (FLY_Z - p.z) * Math.min(1, dt * 6);
-    this.vel.y -= GRAVITY * dt;
+    this.vel.y -= GRAVITY * apexGravity(this.vel.y, flag("apexHang")) * dt;
     p.addScaledVector(this.vel, dt);
     this.tilt.x += this.spin * dt;
     const sideHit = (dir: number) => {
@@ -1063,7 +1150,13 @@ export class Squishy {
         this.d.waves.push({ x: 0, y: -1, z: 0, age: 0, amp: 0.05 });
         sfx.thud(impact / 9);
         sfx.squeak(this.pitch * (0.9 + Math.random() * 0.2), 0.1, Math.min(0.35, impact * 0.04));
-        sfx.vibrate(18);
+        // The harder it lands, the firmer the buzz, the longer the freeze and the bigger the camera bump.
+        const hard = impactStrength(impact);
+        this.haptic("landing", hard, 18);
+        if (hard > 0.3) {
+          this.stop.hit(0.02 + hard * 0.04);
+          this.ev.impact?.(hard);
+        }
         this.grounded = false;
       } else {
         this.vel.y = 0;
@@ -1437,6 +1530,33 @@ function weldNormals(n: Float32Array, pos: Float32Array): void {
   void pos;
 }
 
+/**
+ * A cheap subsurface look: light seems to soak into the squishy and glow back out at its edges, tinted toward its
+ * blush colour, like a real soft gummy toy. One extra term in the emissive part of the shader, no extra pass.
+ * Chains after any shader change already on the material (glitter).
+ */
+function addSoftGlow(m: THREE.MeshPhysicalMaterial, tint: THREE.Color): void {
+  const before = m.onBeforeCompile.bind(m);
+  const key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    before(shader, renderer);
+    shader.uniforms.uSoft = { value: tint };
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uSoft;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        {
+          // Edges facing away from the eye let more of the inside light through.
+          float edge = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+          float soak = edge * edge * (3.0 - 2.0 * edge);
+          totalEmissiveRadiance += mix(diffuseColor.rgb, uSoft, 0.45) * soak * 0.22;
+        }`,
+      );
+  };
+  m.customProgramCacheKey = () => `${key()}+soft`;
+}
+
 /** Twinkling glitter flecks for glitter finishes. */
 function addGlitter(m: THREE.MeshPhysicalMaterial, time: { value: number }, sparkle: THREE.Color): void {
   m.defines = { ...(m.defines ?? {}), USE_UV: "" };
@@ -1457,6 +1577,9 @@ function addGlitter(m: THREE.MeshPhysicalMaterial, time: { value: number }, spar
           float h2 = fract(h * 91.7 + 0.13);
           vec2 f = fract(gp) - 0.5;
           float fleck = smoothstep(0.42, 0.0, length(f));
+          // When a fleck gets smaller than about a pixel (a squishy far away or small on screen) it fades out
+          // instead of shimmering from frame to frame.
+          fleck *= 1.0 - smoothstep(0.35, 0.9, length(fwidth(gp)));
           vec3 facet = normalize(normal + vec3(h - 0.5, h2 - 0.5, 0.0) * 1.2);
           float glint = pow(max(0.0, dot(facet, normalize(vec3(0.35, 0.55, 0.75)))), 14.0);
           float tw = 0.5 + 0.5 * sin(uTime * 0.9 + h * 40.0);

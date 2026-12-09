@@ -121,7 +121,19 @@ const union = (a: readonly string[], b: readonly string[]): string[] => [...new 
  * where it is playing). Returns the new save and how many squishies are new to this phone.
  */
 export function combineSaves(mine: Save, other: Save): { save: Save; added: number } {
+  // Two copies of the same save: the newer one is the truth. Merging would bring back spent boxes and cookies,
+  // opened mail and grown-up babies. Only this phone's record of gifts that came is joined, so none comes twice.
+  if (mine.born && mine.born === other.born) {
+    const newer: Save = structuredClone(other.rev > mine.rev ? other : mine);
+    newer.giftsGot = union(mine.giftsGot, other.giftsGot);
+    newer.giftsSent = union(mine.giftsSent, other.giftsSent);
+    const added = Object.keys(newer.owned).filter((id) => !mine.owned[id]).length;
+    return { save: parseSave(JSON.stringify(newer)), added };
+  }
+  // That phone's save was already brought in at this point or later: nothing new to give.
+  if (other.born && (mine.movedIn[other.born] ?? -1) >= other.rev) return { save: structuredClone(mine), added: 0 };
   const s: Save = structuredClone(mine);
+  if (other.born) s.movedIn[other.born] = Math.max(s.movedIn[other.born] ?? 0, other.rev);
   let added = 0;
   for (const [id, o] of Object.entries(other.owned)) {
     if (s.owned[id]) continue;

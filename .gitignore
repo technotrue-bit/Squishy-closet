@@ -2,3 +2,6 @@ node_modules
 dist
 .env.local
 .DS_Store
+bench/metrics.json
+bench/shots/
+bench/firstvisit.json

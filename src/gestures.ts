@@ -20,6 +20,13 @@ export const HOLD_MS = 190;
 export const MOVE_PX = 12;
 export const FLICK_SPEED = 1000; // px per second at release
 export const FLICK_DIST = 40;
+/** A still press this long melts into a hug, so a hug needs only one finger (for small or single hands). */
+export const HUG_HOLD_MS = 2200;
+
+export interface GestureOptions {
+  /** Turn a long still press into a hug after this many ms; leave out for two-finger hugs only. */
+  hugHoldMs?: number;
+}
 
 interface Pointer {
   id: number;
@@ -42,7 +49,10 @@ export class Gestures {
   private hugging = false;
   private lastTickle = -1e9;
 
-  constructor(private emit: (e: GestureEvent) => void) {}
+  constructor(
+    private emit: (e: GestureEvent) => void,
+    private opts: GestureOptions = {},
+  ) {}
 
   down(id: number, x: number, y: number, t: number, onBody: boolean): void {
     this.ptrs.set(id, {
@@ -159,7 +169,17 @@ export class Gestures {
         p.pressing = true;
         this.emit({ type: "pressStart", x: p.x, y: p.y });
       }
-      if (p.pressing) this.emit({ type: "pressHold", held: (t - p.t0) / 1000 });
+      if (!p.pressing) continue;
+      const hug = this.opts.hugHoldMs;
+      if (hug !== undefined && t - p.t0 >= hug) {
+        // One finger, held still a long while: the squeeze becomes a cuddle, just like a two-finger hug.
+        p.pressing = false;
+        this.emit({ type: "pressEnd", held: (t - p.t0) / 1000 });
+        this.hugging = true;
+        this.emit({ type: "hugStart" });
+        return;
+      }
+      this.emit({ type: "pressHold", held: (t - p.t0) / 1000 });
     }
   }
 

@@ -5,8 +5,16 @@
 import { startMirror } from "./mirror";
 import { inApp, startNative } from "./native";
 
-(inApp() ? startNative() : startMirror())
+/** Never let a stuck bridge or a silent play page keep the game from starting. */
+const within = <T,>(p: Promise<T>, ms: number): Promise<T | void> => Promise.race([p, new Promise<void>((ok) => setTimeout(ok, ms))]);
+
+within(inApp() ? startNative() : startMirror(), 2500)
   .catch(() => {
     // Without the page's copy the game still starts, with what this browser kept.
   })
-  .then(() => import("./main"));
+  .then(() => {
+    // ?lookdev: the material turntable (lookdev.ts) instead of the game.
+    const look = new URLSearchParams(location.search).get("lookdev");
+    if (look !== null) void import("./lookdev").then((m) => m.startLookdev(look || null));
+    else void import("./main");
+  });

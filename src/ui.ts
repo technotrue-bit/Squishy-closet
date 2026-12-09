@@ -16,11 +16,14 @@ import type { Thumbs } from "./thumbs";
 import { FREE_PLACES, inFreeGame, placeOpen, squishyOpen, type FullWhy } from "./unlock";
 import type { BuyResult } from "./payments";
 import type { Dress } from "./season";
+import { LOOK_GREETING, type Look } from "./seasonLook";
 import { membersOf, type SetProgress } from "./sets";
 import qrcode from "qrcode-generator";
 
 const CSS = `
 .ui { position: fixed; inset: 0; pointer-events: none; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; color: #5a2a4a; -webkit-user-select: none; user-select: none; }
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 0; background: radial-gradient(ellipse 80% 70% at 50% 52%, rgba(0,0,0,0) 60%, rgba(70,30,60,0.16) 100%); }
+.frame-hud { position: fixed; left: 6px; top: calc(env(safe-area-inset-top) + 6px); z-index: 99; font: 11px ui-monospace, monospace; color: #fff; background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 6px; pointer-events: none; }
 .ui button { pointer-events: auto; font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ui .layer { position: absolute; inset: 0; display: none; isolation: isolate; } /* keeps a layer's z-indexes (the shelf tab) under the Book and other overlays */
 .ui .layer.on { display: block; }
@@ -46,9 +49,13 @@ const CSS = `
 .ui .love .bar { width: min(34vw, 150px); height: 16px; border-radius: 8px; background: #ffe0ec; overflow: hidden; }
 .ui .love .fill { height: 100%; width: 0%; border-radius: 8px; background: linear-gradient(90deg, #ff8fb8, #ff4f8d); transition: width 0.35s cubic-bezier(.3,1.6,.5,1); }
 .ui .love .gift { width: 30px; height: 30px; flex: none; }
-.ui .pills { position: absolute; top: calc(env(safe-area-inset-top) + 66px); left: calc(env(safe-area-inset-left) + 14px); display: flex; gap: 6px; }
+.ui .pills { position: absolute; top: calc(env(safe-area-inset-top) + 66px); left: calc(env(safe-area-inset-left) + 14px); display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 90px); }
 .ui .stars { display: flex; align-items: center; gap: 4px; font-weight: 900; font-size: 16px; color: #d48a00; background: rgba(255,255,255,0.7); padding: 3px 10px 3px 5px; border-radius: 999px; }
 .ui .stars svg { width: 22px; height: 22px; }
+/* Where you are, always: the place's little picture and name; tap it for the Places sheet. */
+.ui .here { pointer-events: auto; display: flex; align-items: center; gap: 5px; font: inherit; font-weight: 900; font-size: 14px; color: #5a2a4a; background: rgba(255,255,255,0.7); padding: 3px 10px 3px 3px; border: 0; border-radius: 999px; min-height: 30px; }
+.ui .here .pic { width: 36px; height: 24px; border-radius: 999px; overflow: hidden; display: block; }
+.ui .here .pic svg { width: 100%; height: 100%; display: block; }
 
 .ui .closet { --tray-h: 180px; }
 .ui .tray { position: absolute; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + var(--tray-h)); transition: transform 0.38s cubic-bezier(.4,0,.2,1); will-change: transform; }
@@ -64,6 +71,8 @@ const CSS = `
 .ui .closet.tray-down .tray-tab .dot.on { display: block; animation: bob 1.2s ease-in-out infinite; }
 .ui .closet.still .tray, .ui .closet.still .tray-tab, .ui .closet.still .tray-tab svg, .ui .closet.still .float-btn { transition: none; }
 @media (prefers-reduced-motion: reduce) { .ui .tray, .ui .tray-tab, .ui .tray-tab svg, .ui .float-btn { transition: none; } }
+/* Reduced motion: every bob, wiggle and bounce in the interface plays once and short (or not at all). */
+@media (prefers-reduced-motion: reduce) { .ui *, .ui *::before, .ui *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 .ui .plank { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 84px); height: 12px; background: linear-gradient(180deg, #e8b98a, #c98d58); box-shadow: 0 4px 8px rgba(120,60,30,0.25); }
 .ui .shelf { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 94px); height: 86px; pointer-events: auto; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 0 10px; scrollbar-width: none; touch-action: pan-x; }
 .ui .shelf::-webkit-scrollbar { display: none; }
@@ -420,6 +429,9 @@ export interface UiHandlers {
   place(): PlaceId;
   zoom(): number;
   setZoom(z: number): void;
+  /** Loudness of sounds and music, 0..1. */
+  volumes(): { sounds: number; music: number };
+  setVolumes(sounds: number, music: number): void;
   sound(): boolean;
   /** Something opened or closed over the game. */
   covered(on: boolean): void;
@@ -574,7 +586,7 @@ export class Ui {
       </div>
       <div class="layer closet">
         <div class="love">${HEART}<div class="bar"><div class="fill"></div></div><span class="gift">${GIFT}</span></div>
-        <div class="pills"><div class="stars">${STAR}<span>0</span></div><div class="jobs">${JOBS}<span>0</span></div><div class="cookies"><i>🍪</i><span>0</span></div></div>
+        <div class="pills"><div class="stars">${STAR}<span>0</span></div><div class="jobs">${JOBS}<span>0</span></div><div class="cookies"><i>🍪</i><span>0</span></div><button class="here" aria-label="Places"><span class="pic"></span><span class="name"></span></button></div>
         <div class="tray">
         <div class="plank"></div>
         <div class="shelf"></div>
@@ -637,6 +649,7 @@ export class Ui {
     q(".spooky-btn").addEventListener("click", () => h.openSpooky());
     q(".bath-x").addEventListener("click", () => h.closeBath());
     q(".places-btn").addEventListener("click", () => this.placesSheet());
+    q(".here").addEventListener("click", () => this.placesSheet());
     this.sheetEl.addEventListener("click", (e) => {
       if (e.target === this.sheetEl) this.closeSheet();
     });
@@ -672,19 +685,21 @@ export class Ui {
   }
 
   /** The poster for the game card: every button hidden, just the logo (and the season's greeting) over the place. */
-  poster(dress: Dress): void {
+  poster(dress: Dress, look: Look | null = null): void {
     this.root.classList.add("poster");
     // Which look this is, for TrueAIGaming's card job: it retakes the card only when this changes.
-    document.documentElement.dataset.dress = dress ?? "plain";
+    document.documentElement.dataset.dress = dress ?? look ?? "plain";
     const logo = document.createElement("div");
     logo.className = "poster-logo";
-    logo.innerHTML = `Aurora's World${dress ? `<small>${dress === "halloween" ? "Happy Halloween! 🎃" : "Happy Fall! 🍂"}</small>` : ""}`;
+    const hello = dress === "halloween" ? "Happy Halloween! 🎃" : dress === "autumn" ? "Happy Fall! 🍂" : look ? LOOK_GREETING[look] : "";
+    logo.innerHTML = `Aurora's World${hello ? `<small>${hello}</small>` : ""}`;
     this.root.appendChild(logo);
   }
 
   /** The title says Happy Halloween all October, and Happy Fall the rest of fall. */
-  season(dress: Dress): void {
-    this.root.querySelector(".title .logo small")!.textContent = dress === "halloween" ? "Happy Halloween!" : dress === "autumn" ? "Happy Fall! 🍂" : "Squishy Island";
+  season(dress: Dress, look: Look | null = null): void {
+    this.root.querySelector(".title .logo small")!.textContent =
+      dress === "halloween" ? "Happy Halloween!" : dress === "autumn" ? "Happy Fall! 🍂" : look ? LOOK_GREETING[look] : "Squishy Island";
   }
 
   /** Care (and the bath inside it) can start once the tutorial is done. */
@@ -810,6 +825,16 @@ export class Ui {
 
   private coverChanged(): void {
     this.h.covered(this.busy);
+  }
+
+  /** The place badge: its picture and name. */
+  setPlace(id: PlaceId): void {
+    const el = this.root.querySelector<HTMLElement>(".here");
+    if (!el) return;
+    const name = PLACES.find((p) => p.id === id)?.name ?? "";
+    el.querySelector(".pic")!.innerHTML = PLACE_PICS[id];
+    el.querySelector(".name")!.textContent = name;
+    el.setAttribute("aria-label", `${name}: choose a place`);
   }
 
   setJobs(n: number, beat = false): void {
@@ -1172,6 +1197,8 @@ export class Ui {
     const panel = this.openSheet(
       `<h1>Settings</h1>
        <div class="row"><span class="lbl">Sound</span><button class="toggle${on ? "" : " off"}">${on ? "On" : "Off"}</button></div>
+       <div class="row"><span class="lbl">Sounds</span><span class="sm">🔈</span><input class="vol-sfx" type="range" min="0" max="1" step="0.05" value="${this.h.volumes().sounds}" aria-label="How loud the sounds are"><span class="sm">🔊</span></div>
+       <div class="row"><span class="lbl">Music</span><span class="sm">🔈</span><input class="vol-music" type="range" min="0" max="1" step="0.05" value="${this.h.volumes().music}" aria-label="How loud the music is"><span class="sm">🎵</span></div>
        <div class="row"><span class="lbl">Zoom</span><span class="sm">−</span><input type="range" min="${ZOOM_MIN}" max="${ZOOM_MAX}" step="0.01" value="${z}" aria-label="Zoom"><span class="sm">+</span></div>
        <div class="row grown"><span class="lbl">Grown-ups</span><button class="toggle move-btn">Move to a new phone</button></div>
        ${this.h.full().locks ? `<div class="row grown"><span class="lbl">Grown-ups</span><button class="toggle full-btn">Full game</button></div>` : ""}`,
@@ -1184,8 +1211,13 @@ export class Ui {
       t.textContent = now ? "On" : "Off";
       t.classList.toggle("off", !now);
     });
-    const r = panel.querySelector("input") as HTMLInputElement;
+    const r = panel.querySelector('input[aria-label="Zoom"]') as HTMLInputElement;
     r.addEventListener("input", () => this.h.setZoom(Number(r.value)));
+    const vs = panel.querySelector(".vol-sfx") as HTMLInputElement;
+    const vm = panel.querySelector(".vol-music") as HTMLInputElement;
+    const vol = () => this.h.setVolumes(Number(vs.value), Number(vm.value));
+    vs.addEventListener("input", vol);
+    vm.addEventListener("input", vol);
   }
 
   /**

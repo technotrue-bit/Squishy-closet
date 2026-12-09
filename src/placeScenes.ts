@@ -5,6 +5,11 @@
 // All October they dress up for Halloween (see halloween.ts), and the rest of fall for cozy autumn (see autumn.ts).
 
 import * as THREE from "three";
+import { plainPokes } from "./plainPokes";
+import { batchDecals } from "./batch";
+import { groundContacts } from "./contact";
+import { dressLook, lookFor } from "./seasonLook";
+import { flag } from "./flags";
 import { canvasTex, HOME_BOX_SCALE, LID_R, LID_REST, STEAMER_R } from "./scene";
 import { placeById, type JobDef, type PlaceId } from "./places";
 import { boxSolids, pushOut, type Solid } from "./nav";
@@ -68,7 +73,7 @@ export interface PlaceScene {
    * Something fun under a screen ray (a ghost, a jack-o'-lantern, a leaf pile): it plays, and says what to show.
    * `leaves` when it throws its own leaves about, so no candy flies out.
    */
-  poke?(ray: THREE.Raycaster): { at: THREE.Vector3; say: string; boo: boolean; leaves?: boolean } | null;
+  poke?(ray: THREE.Raycaster): { at: THREE.Vector3; say: string; boo: boolean; leaves?: boolean; plain?: boolean } | null;
 }
 
 const V = (x: number, z: number) => new THREE.Vector3(x, 0, z);
@@ -131,6 +136,7 @@ class Puffs {
     for (const it of this.items.filter((i) => i.life >= this.lifeSpan)) {
       this.group.remove(it.m);
       it.m.geometry.dispose();
+      (it.m.material as THREE.Material).dispose();
     }
     this.items = this.items.filter((i) => i.life < this.lifeSpan);
   }
@@ -1454,6 +1460,8 @@ export function homeBoxSolids(at: THREE.Vector3, yaw: number): Solid[] {
 
 /** Places are built the first time you go there, then kept. */
 const cache = new Map<PlaceId, PlaceScene>();
+/** True once a place has been built (so a quiet moment can build the next one ahead of time). */
+export const placeBuilt = (id: PlaceId): boolean => cache.has(id);
 export function placeScene(id: PlaceId): PlaceScene {
   let p = cache.get(id);
   if (!p) {
@@ -1461,6 +1469,28 @@ export function placeScene(id: PlaceId): PlaceScene {
     const dress = dressFor(today());
     if (dress === "halloween") dressPlace(p);
     else if (dress === "autumn") dressAutumn(p);
+    // Winter and spring bring their own props, snow or petals, sky and light (seasonLook.ts).
+    const look = dress ? null : lookFor(today());
+    if (look && flag("seasonLook")) dressLook(p, look);
+    // A soft shadow under every prop standing on the floor (contact.ts), then small flat things on the floor are
+    // drawn together, one draw call per look (batch.ts).
+    if (flag("contactShadows")) groundContacts(p.group, [...p.spots.map((s) => s.at), p.box.at]);
+    if (flag("batching")) batchDecals(p.group);
+    if (dress) {
+      // Seasonal dress brings its own things to tap.
+    } else if (flag("plainPokes")) {
+      // The rest of the year, the place's own props answer a tap (plainPokes.ts).
+      const pk = plainPokes(id, p.group, [...p.spots.map((s) => s.at), p.box.at]);
+      const base = p.update;
+      p.update = (dt, t) => {
+        base(dt, t);
+        pk.update(dt);
+      };
+      p.poke = (ray) => {
+        const a = pk.poke(ray);
+        return a && { ...a, plain: true };
+      };
+    }
     // Your squishy's box is solid too, and nobody stands or rests inside anything.
     p.solids.push(...homeBoxSolids(p.box.at, p.box.yaw));
     for (const spot of p.spots) pushOut(spot.at, p.solids, FRIEND_PAD);
