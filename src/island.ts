@@ -10,6 +10,8 @@
 import * as THREE from "three";
 import { dressIsland, tinyWitchHat } from "./halloween";
 import { dressIslandAutumn } from "./autumn";
+import { dressIslandLook, lookFor } from "./seasonLook";
+import { flag } from "./flags";
 import { dressFor } from "./season";
 import { defById } from "./catalog";
 import { Squishy } from "./squishy";
@@ -326,6 +328,8 @@ function miniBun(color: string, hat = false): THREE.Object3D {
 export function buildIsland(date = new Date()): Island {
   const october = date.getMonth() === 9;
   const autumn = dressFor(date) === "autumn";
+  // Winter and spring, outside autumn and Halloween (seasonLook.ts).
+  const seasonal = !october && !autumn && flag("seasonLook") ? lookFor(date) : null;
   const scene = new THREE.Scene();
   scene.background = sky();
   scene.fog = new THREE.Fog("#ffd9ea", 30, 70);
@@ -356,7 +360,7 @@ export function buildIsland(date = new Date()): Island {
 
   const sand = sphere(6.6, "#ffe2b0", { roughness: 0.9 });
   sand.scale.set(1, 0.14, 1);
-  const grass = sphere(5.9, autumn ? "#d6dc8c" : "#bfeaa0", { roughness: 0.85 });
+  const grass = sphere(5.9, autumn ? "#d6dc8c" : seasonal === "winter" ? "#eef3fb" : seasonal === "spring" ? "#b6ec96" : "#bfeaa0", { roughness: 0.85 });
   grass.scale.set(1, 0.16, 1);
   grass.position.y = 0.22;
   scene.add(sand, grass);
@@ -434,7 +438,13 @@ export function buildIsland(date = new Date()): Island {
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
   // Grass height at a distance from the middle.
   const groundAt = (r: number) => 0.22 + 0.16 * Math.sqrt(Math.max(0, 5.9 * 5.9 - r * r));
-  const party = october ? dressIsland(scene, groundAt, box.cap) : autumn ? dressIslandAutumn(scene, groundAt, box.cap) : null;
+  const party = october
+    ? dressIsland(scene, groundAt, box.cap)
+    : autumn
+      ? dressIslandAutumn(scene, groundAt, box.cap)
+      : seasonal
+        ? dressIslandLook(scene, groundAt, seasonal)
+        : null;
   let dist = 20;
   const look = new THREE.Vector3(0, 1.1, 0);
   /** Seconds since everyone was last closed in the case. */

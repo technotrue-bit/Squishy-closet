@@ -415,3 +415,40 @@ export function dressLook(p: PlaceScene, look: Look): { props: number; flurry: F
   }
   return { props, flurry };
 }
+
+// ---- the island ------------------------------------------------------------------------
+
+/**
+ * Squishy Island in winter or spring, where autumn puts its trees: snowy pines and falling snow, or blossom trees,
+ * flowers and drifting petals, with the season's sky. `groundAt(r)` is the grass height at a distance from the
+ * middle. Returns the per-frame update.
+ */
+export function dressIslandLook(scene: THREE.Scene, groundAt: (r: number) => number, look: Look): (dt: number, t: number) => void {
+  const winter = look === "winter";
+  const g = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2;
+    const r = i % 2 ? 4.9 : 5.15;
+    const s = 0.42 + (i % 3) * 0.05;
+    const t = winter ? snowyPine(s * 1.15) : blossomTree(s * 1.1);
+    mergeByMaterial(t);
+    t.position.set(Math.sin(a) * r, groundAt(r) - 0.02, Math.cos(a) * r);
+    t.rotation.y = a;
+    g.add(t);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.4;
+    const r = 2.3 + (i % 2) * 0.4;
+    const o = winter ? present(0.28, ["#ff7aa8", "#8fd8ff", "#b48cff"][i % 3], "#fff3a8") : flowerPatch(5, i + 20);
+    mergeByMaterial(o);
+    o.position.set(Math.sin(a) * r, groundAt(r) - 0.01, Math.cos(a) * r);
+    o.rotation.y = a * 2;
+    g.add(o);
+  }
+  scene.add(g);
+  scene.background = winter ? skyTex("#bcd6f2", "#e4eefa", "#f6f9ff") : skyTex("#a9dcff", "#ffe3f0", "#fff6e8");
+  scene.fog = winter ? new THREE.Fog("#eef4fb", 30, 70) : new THREE.Fog("#fff0f6", 30, 70);
+  const f = new Flurry(winter ? "snow" : "petals", { x0: -7, x1: 7, y0: 0.4, y1: 8, z0: -7, z1: 7 }, winter ? 160 : 70);
+  scene.add(f.mesh);
+  return (dt, t) => f.step(dt, t);
+}
