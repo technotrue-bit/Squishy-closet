@@ -6,12 +6,12 @@
   "description": "Aurora's World: a cute three.js squishy collecting game for kids on TrueAIGaming.com. Phone first, upright.",
   "scripts": {
     "dev": "vite --port 5183 --strictPort",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/make-bundle.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --port 5183 --strictPort",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
-    "ios:sync": "npm run build && cap sync ios",
+    "ios:sync": "APP_BUNDLE=off npm run build && cap sync ios",
     "ios:open": "cap open ios"
   },
   "dependencies": {
