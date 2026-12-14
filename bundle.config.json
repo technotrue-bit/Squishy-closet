@@ -1,0 +1,9 @@
+{
+  "id": "squishy-closet",
+  "title": "Aurora's World",
+  "ageRating": "4+",
+  "orientation": "portrait",
+  "online": [],
+  "hostMessages": ["tag:hello", "tag:game-ready", "tag:mirror", "tag:put", "tag:leave"],
+  "ignoreHosts": ["w3.org", "threejs.org"]
+}
