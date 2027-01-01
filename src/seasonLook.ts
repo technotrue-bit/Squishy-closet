@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { PlaceScene } from "./placeScenes";
 import type { PlaceId } from "./places";
 import { mergeByMaterial } from "./batch";
+import type { Steps } from "./slices";
 
 export type Look = "winter" | "spring";
 
@@ -421,12 +422,13 @@ export function dressLook(p: PlaceScene, look: Look): { props: number; flurry: F
 /**
  * Squishy Island in winter or spring, where autumn puts its trees: snowy pines and falling snow, or blossom trees,
  * flowers and drifting petals, with the season's sky. `groundAt(r)` is the grass height at a distance from the
- * middle. Returns the per-frame update.
+ * middle. Returns the per-frame update. A tree or a present at a time (see slices.ts).
  */
-export function dressIslandLook(scene: THREE.Scene, groundAt: (r: number) => number, look: Look): (dt: number, t: number) => void {
+export function* islandLookSteps(scene: THREE.Scene, groundAt: (r: number) => number, look: Look): Steps<(dt: number, t: number) => void> {
   const winter = look === "winter";
   const g = new THREE.Group();
   for (let i = 0; i < 8; i++) {
+    yield;
     const a = ((i + 0.5) / 8) * Math.PI * 2;
     const r = i % 2 ? 4.9 : 5.15;
     const s = 0.42 + (i % 3) * 0.05;
@@ -437,6 +439,7 @@ export function dressIslandLook(scene: THREE.Scene, groundAt: (r: number) => num
     g.add(t);
   }
   for (let i = 0; i < 6; i++) {
+    yield;
     const a = (i / 6) * Math.PI * 2 + 0.4;
     const r = 2.3 + (i % 2) * 0.4;
     const o = winter ? present(0.28, ["#ff7aa8", "#8fd8ff", "#b48cff"][i % 3], "#fff3a8") : flowerPatch(5, i + 20);

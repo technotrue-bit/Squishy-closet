@@ -10,13 +10,14 @@
 import * as THREE from "three";
 import { dressIsland, tinyWitchHat } from "./halloween";
 import { dressIslandAutumn } from "./autumn";
-import { dressIslandLook, lookFor } from "./seasonLook";
+import { islandLookSteps, lookFor } from "./seasonLook";
 import { flag } from "./flags";
 import { dressFor } from "./season";
 import { defById } from "./catalog";
 import { Squishy } from "./squishy";
 import { BOTTOM_Y } from "./bao";
 import { steamerCase } from "./scene";
+import { drain, type Steps } from "./slices";
 
 export interface Island {
   scene: THREE.Scene;
@@ -25,6 +26,10 @@ export interface Island {
   update(dt: number, t: number): void;
   /** Who hops about: your squishies, in order, with their hats. None brings back the plain buns. */
   setSquishies(cast: readonly IslandSquishy[]): void;
+  /** setSquishies, one squishy at a time (see slices.ts), ahead of it. */
+  squishySteps(cast: readonly IslandSquishy[]): Steps<void>;
+  /** Shows everyone still waiting in the case, until the next update: the first picture is drawn with all of them in it. */
+  showEveryone(): void;
   /** Closes everyone back in the case, to jump out again one by one. */
   intro(): void;
 }
@@ -325,7 +330,8 @@ function miniBun(color: string, hat = false): THREE.Object3D {
   return g;
 }
 
-export function buildIsland(date = new Date()): Island {
+/** The island a part at a time (see slices.ts). */
+export function* islandSteps(date = new Date()): Steps<Island> {
   const october = date.getMonth() === 9;
   const autumn = dressFor(date) === "autumn";
   // Winter and spring, outside autumn and Halloween (seasonLook.ts).
@@ -358,6 +364,7 @@ export function buildIsland(date = new Date()): Island {
     foams.push(foam);
   }
 
+  yield;
   const sand = sphere(6.6, "#ffe2b0", { roughness: 0.9 });
   sand.scale.set(1, 0.14, 1);
   const grass = sphere(5.9, autumn ? "#d6dc8c" : seasonal === "winter" ? "#eef3fb" : seasonal === "spring" ? "#b6ec96" : "#bfeaa0", { roughness: 0.85 });
@@ -366,7 +373,9 @@ export function buildIsland(date = new Date()): Island {
   scene.add(sand, grass);
   const top = 0.95; // height of the grass near the places
 
+  yield;
   const box = steamerCase();
+  yield;
   box.obj.scale.setScalar(CASE_SCALE);
   box.obj.position.y = CASE_Y;
   scene.add(box.obj);
@@ -376,14 +385,15 @@ export function buildIsland(date = new Date()): Island {
   const sp = spooky(october);
   const builders = [steamer, () => sp.obj, lollipops, flowers, crystals, clouds, iceCream, pier];
   let star: THREE.Object3D | undefined;
-  builders.forEach((make, k) => {
+  for (const [k, make] of builders.entries()) {
+    yield;
     const o = make();
     const a = (k / builders.length) * Math.PI * 2;
     o.position.set(Math.sin(a) * 3.9, top - (k === 7 ? 0.35 : 0), Math.cos(a) * 3.9);
     o.rotation.y = a;
     scene.add(o);
     if (k === 7) star = o.getObjectByName("star");
-  });
+  }
 
   const colors = ["#f2a9cf", "#f8c3c6", "#ffffff", "#c9a8f0", "#a9d18e", "#ffc94d", "#ff9a3c", "#7fd6ff", "#d9573f", "#2f63d8"];
   // Each hopper has its own little loop on the grass, spread round the case.
@@ -392,24 +402,27 @@ export function buildIsland(date = new Date()): Island {
     const r = 2.2 + (i % 3) * 0.5;
     return { obj, size, center: new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r), radius: 0.35 + (i % 2) * 0.25, speed: (i % 2 ? 1 : -1) * (0.4 + (i % 4) * 0.1), phase: i * 1.3 };
   };
-  const plain: MiniBun[] = colors.map((c, i) => {
+  const plain: MiniBun[] = [];
+  for (const [i, c] of colors.entries()) {
+    yield;
     const obj = miniBun(c, october && i % 3 === 0);
     scene.add(obj);
-    return hopper(obj, i);
-  });
+    plain.push(hopper(obj, i));
+  }
   let buns = plain;
 
   // Your own squishies, built once and dressed again when the cast changes.
   const pool: { sq: Squishy; holder: THREE.Group }[] = [];
   let castKey = "";
-  const setSquishies = (cast: readonly IslandSquishy[]) => {
+  function* squishySteps(cast: readonly IslandSquishy[]): Steps<void> {
     const list = cast.filter((c) => defById(c.id)).slice(0, ISLAND_MAX);
     const key = list.map((c) => `${c.id}+${c.hat ?? ""}`).join(",");
     if (key === castKey) return;
     castKey = key;
     for (const b of plain) b.obj.visible = list.length === 0;
     buns = list.length ? [] : plain;
-    list.forEach((c, i) => {
+    for (const [i, c] of list.entries()) {
+      yield;
       const def = defById(c.id)!;
       // At Halloween, some without a hat go trick-or-treating in a witch hat, like the buns.
       const hat = c.hat ?? (october && i % 3 === 0 ? "witch" : null);
@@ -431,10 +444,11 @@ export function buildIsland(date = new Date()): Island {
       slot.sq.update(1 / 60, 0.4, { minX: -3, maxX: 3, maxY: 6, floorY: 0 });
       slot.holder.visible = true;
       buns.push(hopper(slot.holder, i, SQUISHY_SIZE));
-    });
+    }
     for (const slot of pool.slice(list.length)) slot.holder.visible = false;
-  };
+  }
 
+  yield;
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
   // Grass height at a distance from the middle.
   const groundAt = (r: number) => 0.22 + 0.16 * Math.sqrt(Math.max(0, 5.9 * 5.9 - r * r));
@@ -443,7 +457,7 @@ export function buildIsland(date = new Date()): Island {
     : autumn
       ? dressIslandAutumn(scene, groundAt, box.cap)
       : seasonal
-        ? dressIslandLook(scene, groundAt, seasonal)
+        ? yield* islandLookSteps(scene, groundAt, seasonal)
         : null;
   let dist = 20;
   const look = new THREE.Vector3(0, 1.1, 0);
@@ -501,7 +515,11 @@ export function buildIsland(date = new Date()): Island {
       if (october) for (const [i, m] of sp.glow.entries()) m.emissiveIntensity = 0.45 + 0.2 * Math.sin(t * 2 + i);
       party?.(dt, t);
     },
-    setSquishies,
+    setSquishies: (cast) => drain(squishySteps(cast)),
+    squishySteps,
+    showEveryone() {
+      for (const b of buns) b.obj.visible = true;
+    },
     intro() {
       introT = 0;
     },
