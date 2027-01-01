@@ -11,8 +11,10 @@
 import * as THREE from "three";
 import { Gestures, HUG_HOLD_MS, type GestureEvent } from "./gestures";
 import { Squishy, type Bounds } from "./squishy";
-import { buildStage, BASKET_FLOOR, BASKET_WALL, canvasTex, LID_CLOSED, LID_REST } from "./scene";
-import { buildIsland, islandCast } from "./island";
+import { stageSteps, BASKET_FLOOR, BASKET_WALL, canvasTex, LID_CLOSED, LID_REST } from "./scene";
+import { islandSteps, islandCast } from "./island";
+import { breath, inSlices } from "./slices";
+import { firstLookSteps } from "./firstLook";
 import { isPoster, posterSave } from "./poster";
 import { Effects } from "./fx";
 import { FrameStats, Sections } from "./frameStats";
@@ -53,7 +55,7 @@ import { dirtOf, muddyWords } from "./dirt";
 import * as sfx from "./audio";
 import { BOTTOM_Y } from "./bao";
 import { fitCamera, flyBounds, swayCamera, groundView } from "./view";
-import { placeBuilt, placeScene } from "./placeScenes";
+import { placeBuilt, placeScene, placeSteps } from "./placeScenes";
 import { hatsEarned, PLACE_IDS, placeById, type PlaceId } from "./places";
 import { boxHat, hatById, spookyHat } from "./hats";
 import { claimSet, progressOf, SETS, setsToReward, type SetPresent } from "./sets";
@@ -110,6 +112,8 @@ renderer.domElement.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
   noteError("webgl context lost");
 });
+// Asking a shader for its errors waits for the graphics chip, and the page with it. Only worth it while building the game.
+renderer.debug.checkShaderErrors = import.meta.env.DEV;
 renderer.domElement.addEventListener("webglcontextrestored", () => location.reload());
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -121,8 +125,11 @@ const poster = isPoster(location.search);
 const save = poster ? posterSave(dressFor(today()), Date.now()) : loadSave();
 sfx.setSound(save.sound);
 sfx.setVolume(save.volume, save.musicVolume);
-const stage = buildStage(renderer);
-const island = buildIsland(today());
+// The game starts in small pieces, so the page it sits in on TrueAIGaming keeps answering taps and scrolls meanwhile
+// (slices.ts). Every wait is before the buttons (`ui`) are made: nothing can be tapped that isn't there yet.
+await breath();
+const stage = await inSlices(stageSteps(renderer));
+const island = await inSlices(islandSteps(today()));
 const fx = new Effects();
 stage.scene.add(fx.group);
 const thumbs = new Thumbs();
@@ -318,6 +325,7 @@ stage.scene.add(impactRing.mesh);
 const trauma = new Trauma();
 const stillMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const calmMotion = () => !!stillMotion?.matches;
+await breath();
 const squishy = new Squishy(startDef, {
   fx: (kind, at, count) => fx.emit(kind, at, count),
   love: (n) => {
@@ -411,6 +419,8 @@ function syncTeam(): void {
 
 // ---- squishies passing by, and babies -------------------------------------
 
+await breath();
+
 const visitors = new Visitors(stage.scene, stage.shadowMat, {
   fx: (kind, at, count) => fx.emit(kind, at, count),
   love: (n) => {
@@ -432,6 +442,10 @@ crew.blockers = () => {
   if (sl) out.push({ x: sl.x, z: sl.z, r: 0.6 });
   return out;
 };
+
+// The slow parts of opening on the island, done ahead of the calls below that need them (goPlace, setScreen).
+if (!poster) await inSlices(island.squishySteps(islandCast(save.owned, save.active, save.team)));
+await inSlices(placeSteps(homePlace(save.place)));
 
 /** The icon in a baby's thought bubble, when it wants something. */
 const wantIcon = (b: Baby): string | null => (b.want ? (moodById(b.want).lesson?.icon ?? null) : null);
@@ -726,10 +740,14 @@ function wearHat(id: string | null): void {
   refreshShelf();
 }
 
+/** A place outside this phone's game (the free game has two) goes to the first free one, Living Room. */
+function homePlace(id: PlaceId): PlaceId {
+  return placeOpen(id, hasFull(save.owned)) ? id : FREE_PLACES[0];
+}
+
 let placeId: PlaceId = save.place;
 function goPlace(id: PlaceId, quiet = false): void {
-  // A place outside this phone's game (the free game has two) goes to the first free one, Living Room.
-  if (!placeOpen(id, hasFull(save.owned))) id = FREE_PLACES[0];
+  id = homePlace(id);
   placeId = id;
   save.place = id;
   persist();
@@ -2159,11 +2177,13 @@ function stepPrewarm(now: number): void {
   const id = PLACE_IDS.find((p) => !placeBuilt(p) && placeOpen(p, hasFull(save.owned)));
   if (!id) return;
   warmAt = now + 1.5;
-  const p = placeScene(id);
-  softenImage(p.group);
   warming = true;
-  renderer
-    .compileAsync(p.group, camera, stage.scene)
+  inSlices(placeSteps(id))
+    .then(() => {
+      const p = placeScene(id);
+      softenImage(p.group);
+      return renderer.compileAsync(p.group, camera, stage.scene);
+    })
     .catch((e: unknown) => noteError(`prewarm ${id}: ${String(e)}`))
     .finally(() => (warming = false));
 }
@@ -2410,7 +2430,27 @@ if (poster) {
   ui.poster(dressFor(today()), flag("seasonLook") ? lookFor(today()) : null);
   setScreen("closet");
 } else setScreen("title");
-requestAnimationFrame(frame);
+void firstPicture().finally(() => requestAnimationFrame(frame));
+
+/**
+ * Draws the island for the first time a few things at a time, under the loading screen (see firstLook.ts): one draw of
+ * it all held the page up till every shader was built. Left off if Play is tapped first.
+ */
+async function firstPicture(): Promise<void> {
+  if (screen !== "title") return;
+  island.update(0, performance.now() / 1000);
+  island.showEveryone();
+  await inSlices(
+    firstLookSteps({
+      scene: island.scene,
+      draw: () => renderer.render(island.scene, island.camera),
+      warm: (o) => renderer.compileAsync(o, island.camera, island.scene),
+      over: () => screen !== "title",
+    }),
+  ).catch((e: unknown) => noteError(`first picture: ${String(e)}`));
+  last = performance.now();
+  warmAt = last / 1000 + 2;
+}
 
 // ---- squishies from another phone ---------------------------------------
 

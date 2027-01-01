@@ -16,6 +16,7 @@ import { boxSolids, pushOut, type Solid } from "./nav";
 import { dressPlace } from "./halloween";
 import { dressAutumn } from "./autumn";
 import { dressFor, today } from "./season";
+import { drain, type Steps } from "./slices";
 
 export interface JobSpot {
   job: JobDef;
@@ -1463,19 +1464,36 @@ const cache = new Map<PlaceId, PlaceScene>();
 /** True once a place has been built (so a quiet moment can build the next one ahead of time). */
 export const placeBuilt = (id: PlaceId): boolean => cache.has(id);
 export function placeScene(id: PlaceId): PlaceScene {
+  return cache.get(id) ?? drain(placeSteps(id));
+}
+
+/** Places being built a part at a time, so one visited meanwhile is finished rather than built twice. */
+const underway = new Map<PlaceId, Steps<PlaceScene>>();
+/** Builds a place a part at a time (see slices.ts), for when the game opens and ahead of a first visit. */
+export function placeSteps(id: PlaceId): Steps<PlaceScene> {
+  let steps = underway.get(id);
+  if (!steps) underway.set(id, (steps = build(id)));
+  return steps;
+}
+
+function* build(id: PlaceId): Steps<PlaceScene> {
   let p = cache.get(id);
   if (!p) {
     p = BUILD[id]();
+    yield;
     const dress = dressFor(today());
     if (dress === "halloween") dressPlace(p);
     else if (dress === "autumn") dressAutumn(p);
     // Winter and spring bring their own props, snow or petals, sky and light (seasonLook.ts).
     const look = dress ? null : lookFor(today());
     if (look && flag("seasonLook")) dressLook(p, look);
+    yield;
     // A soft shadow under every prop standing on the floor (contact.ts), then small flat things on the floor are
     // drawn together, one draw call per look (batch.ts).
     if (flag("contactShadows")) groundContacts(p.group, [...p.spots.map((s) => s.at), p.box.at]);
+    yield;
     if (flag("batching")) batchDecals(p.group);
+    yield;
     if (dress) {
       // Seasonal dress brings its own things to tap.
     } else if (flag("plainPokes")) {
@@ -1498,5 +1516,6 @@ export function placeScene(id: PlaceId): PlaceScene {
     for (const s of p.spots) s.show(0, false, 0, 0);
     cache.set(id, p);
   }
+  underway.delete(id);
   return p;
 }

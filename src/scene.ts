@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { PlaceScene } from "./placeScenes";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { pumpkinBox } from "./halloween";
+import { drain, type Steps } from "./slices";
 
 export const BASKET_FLOOR = 0.15;
 /** Inside radius and rim height of the basket, for the squishy to bulge against. */
@@ -114,12 +115,20 @@ export const LID_R = 1.2;
 export const LID_CLOSED = { pos: new THREE.Vector3(0, 0.4, 0), rot: new THREE.Euler(0, 0, 0) };
 
 export function buildStage(renderer?: THREE.WebGLRenderer): Stage {
+  return drain(stageSteps(renderer));
+}
+
+/** The stage a part at a time (see slices.ts). */
+export function* stageSteps(renderer?: THREE.WebGLRenderer): Steps<Stage> {
   const scene = new THREE.Scene();
   if (renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    yield;
+    scene.environment = pmrem.fromScene(room, 0.04).texture;
     scene.environmentIntensity = 0.55;
   }
+  yield;
 
   const fill = new THREE.HemisphereLight("#fff4fb", "#ffcfb8", 1.15);
   scene.add(fill);
@@ -137,7 +146,9 @@ export function buildStage(renderer?: THREE.WebGLRenderer): Stage {
   const rimMat = new THREE.MeshStandardMaterial({ color: "#d39a5c", roughness: 0.6 });
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false });
 
+  yield;
   const { basket, lid } = steamer(wallMat, floorMat, rimMat);
+  yield;
   const basketShadow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), shadowMat.clone());
   basketShadow.rotation.x = -Math.PI / 2;
   basketShadow.position.y = 0.004;
@@ -151,6 +162,7 @@ export function buildStage(renderer?: THREE.WebGLRenderer): Stage {
   // Your squishy's own box: a smaller steamer with a pillow inside.
   const home = steamer(wallMat, floorMat, rimMat);
   const homeBox = home.basket;
+  yield;
   const pillow = new THREE.Mesh(new THREE.SphereGeometry(0.62, 28, 16), new THREE.MeshStandardMaterial({ color: "#fff3f8", roughness: 0.95 }));
   pillow.scale.set(1.15, 0.32, 0.8);
   pillow.position.set(0.1, BASKET_FLOOR + 0.1, -0.25);
@@ -165,7 +177,9 @@ export function buildStage(renderer?: THREE.WebGLRenderer): Stage {
   homeBox.add(homeShadow);
   scene.add(homeBox);
 
+  yield;
   const spooky = pumpkinBox(BASKET_FLOOR);
+  yield;
   scene.add(spooky.obj);
   const showBasket = (on: boolean) => {
     basket.visible = on;
